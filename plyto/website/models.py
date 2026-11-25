@@ -24,3 +24,11 @@ class User(db.Model, UserMixin):
         backref=db.backref("new_friends", lazy="dynamic"),
         lazy="dynamic"
     )
+    
+class Message(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    room = db.Column(db.String(50), nullable=False)
+    content = db.Column(db.String(1000), nullable=False)
+    date = db.Column(db.DateTime(timezone=True), default=func.now())
+    sender_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    sender = db.relationship("User")

@@ -5,10 +5,27 @@ from . import db
 
 views = Blueprint("views", __name__)
 
+def get_room_name(user1_id, user2_id):
+    ids = sorted([user1_id, user2_id])
+    return f"room_{ids[0]}_{ids[1]}"
+
 @views.route("/")
 @login_required
 def home():
-    return render_template("home.html", user=current_user)
+    return render_template("home.html", user=current_user, active_friend=None, message=[])
+
+@views.route("/chat/<int:friend_id>")
+@login_required
+def chat(friend_id):
+    friend = User.query.get_or_404(friend_id)
+    
+    if not current_user.friends.filter_by(id=friend.id).first():
+        flash("You're not a friend with this user.", category="error")
+        return redirect(url_for("views.home"))
+    
+    room = get_room_name(current_user.id, friend.id)
+    messages = Message.query.filter_by(room=room).order_by(Message.date.asc()).all()
+    return render_template("home.html", user=current_user, active_friend=friend, messages=messages, room=room)
 
 @views.route("/add-friend", methods=["GET", "POST"])
 @login_required
