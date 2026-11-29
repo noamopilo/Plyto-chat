@@ -3,7 +3,7 @@ from flask_login import login_required, current_user
 from .models import User, Message, Friendship
 from . import db, socketio
 from flask_socketio import join_room, emit
-from sqlalchemy import or_
+from sqlalchemy import or_, and_
 
 views = Blueprint("views", __name__)
 
@@ -15,7 +15,7 @@ def get_pending_requests(user_id):
     return Friendship.query.filter_by(receiver_id=user_id, status="pending").all()
 
 def get_friends(user_id):
-    friendships = Friendship.query.filter_by( Friendship.status == "accepted", or_(Friendship.sender_id == user_id, Friendship.receiver_id == user_id)).all()
+    friendships = Friendship.query.filter( Friendship.status == "accepted", or_(Friendship.sender_id == user_id, Friendship.receiver_id == user_id)).all()
     
     friends_list = []
     for f in friendships:
@@ -28,20 +28,24 @@ def get_friends(user_id):
 @views.route("/")
 @login_required
 def home():
-    return render_template("home.html", user=current_user, active_friend=None, message=[])
+    friends = get_friends(current_user.id)
+    pending_requests = get_pending_requests(current_user.id)
+    return render_template("home.html", user=current_user, active_friend=None, messages=[], friends=friends, pending_requests=pending_requests)
 
 @views.route("/chat/<int:friend_id>")
 @login_required
 def chat(friend_id):
+    friends = get_friends(current_user.id)
+    pending_requests = get_pending_requests(current_user.id)
     friend = User.query.get_or_404(friend_id)
     
-    if not current_user.friends.filter_by(id=friend.id).first():
+    if friend not in friends:
         flash("You're not a friend with this user.", category="error")
         return redirect(url_for("views.home"))
     
     room = get_room_name(current_user.id, friend.id)
     messages = Message.query.filter_by(room=room).order_by(Message.date.asc()).all()
-    return render_template("home.html", user=current_user, active_friend=friend, messages=messages, room=room)
+    return render_template("home.html", user=current_user, active_friend=friend, messages=messages, room=room, friends=friends, pending_requests=pending_requests)
 
 @views.route("/add-friend", methods=["GET", "POST"])
 @login_required
@@ -61,15 +65,40 @@ def add_friend():
             flash("You canot add yourself as a friend!", category="error")
         
         else:
-            current_user.friends.append(target_user)
-            db.session.commit()
-            
-            flash(f"{target_user.first_name} added!", category="success")
-            return redirect(url_for("views.home"))
-        
+            existing = Friendship.query.filter(or_(and_(Friendship.sender_id == current_user.id, Friendship.receiver_id == target_user.id),
+                                                   and_(Friendship.sender_id == target_user.id, Friendship.receiver_id == current_user.id))).first()
+            if existing:
+                flash("Request already sent or you're already friends!", category="error")
+            else:
+                new_request = Friendship(sender_id=current_user.id, receiver_id=target_user.id)
+                db.session.add(new_request)
+                db.session.commit()
+                socketio.emit("new_request", {"req_id": new_request.id, "sender_name": current_user.first_name}, to=f"user_{target_user.id}")
+                flash(f"Friend request sent to {target_user.first_name}!", category="success")
+                return redirect(url_for("views.home"))
     
     return render_template("add_friend.html", user=current_user)
-    
+
+@views.route("/accept-friend/<int:request_id>", methods=["POST"])
+@login_required
+def accept_friend(request_id):
+    req = Friendship.query.get_or_404(request_id)
+    if req.receiver_id == current_user.id:
+        req.status = "accepted"
+        socketio.emit("request_accepted", {"friend_id": current_user.id, "friend_name": current_user.first_name}, to=f"user_{req.sender_id}")
+        db.session.commit()
+        flash("Friend request accepted!", category="success")
+    return redirect(url_for("views.home"))
+
+@views.route("/decline-friend/<int:request_id>", methods=["POST"])
+@login_required
+def decline_friend(request_id):
+    req = Friendship.query.get_or_404(request_id)
+    if req.receiver_id == current_user.id:
+        db.session.delete(req)
+        db.session.commit()
+        flash("Friend request declined.", category="info")
+    return redirect(url_for("views.home"))
 
 @socketio.on("join")
 def handle_join(data):

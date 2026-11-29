@@ -24,8 +24,32 @@
         <div
           class="list-group list-group-flush"
           style="max-height: 400px; overflow-y: auto"
+          id="chat-list"
         >
-          {% for friend in current_user.friends %}
+          {% for req in pending_requests %}
+          <div class="list-group-item bg-warning text-dark">
+            <small
+              ><strong>{{ req.sender.first_name }}</strong> wants to be
+              friends</small
+            >
+            <div class="mt-2 d-flex">
+              <form
+                action="/accept-friend/{{ req.id }}"
+                method="post"
+                class="mr-2"
+              >
+                <button type="submit" class="btn btn-sm btn-success">
+                  Accept
+                </button>
+              </form>
+              <form action="/decline-friend/{{ req.id }}" method="post">
+                <button type="submit" class="btn btn-sm btn-danger">
+                  Decline
+                </button>
+              </form>
+            </div>
+          </div>
+          {% endfor %} {% for friend in friends %}
           <a
             href="/chat/{{ friend.id }}"
             class="list-group-item list-group-item-action {% if active_friend and active_friend.id == friend.id %}active{% endif %}"
@@ -34,7 +58,7 @@
             <br /><small class="text-muted">Click to chat</small>
           </a>
           {% else %}
-          <div class="p-3 text-muted text-center">
+          <div class="p-3 text-muted text-center" id="no-chat-msg">
             You don't have any chats yet
           </div>
           {% endfor %}
@@ -97,11 +121,44 @@
     </div>
   </div>
 </div>
-{% endblock %}
-{% block javascript %}
-{% if active_friend %}
+{% endblock %} {% block javascript %}
 <script>
   var socketio = io();
+  socketio.emit("join", { room: "user_{{ current_user.id }}" });
+  socketio.on("new_request", function (data) {
+    const chatList = document.getElementById("chat-list");
+    const div = document.createElement("div");
+    div.className = "list-group-item bg-warning text-dark";
+    div.innerHTML = `
+    <small><strong>${data.sender_name}</strong></small>
+    <div class="mt-2 d-flex">
+      <form action="/accept-friend/${data.req_id}" method="post" class="mr-2">
+        <button type="submit" class="btn btn-sm btn-success">Accept</button>
+      </form>
+      <form action="/decline-friend/${data.req_id}" method="post">
+        <button type="submit" class="btn btn-sm btn-danger">Decline</button>
+      </form>
+    </div>
+    `;
+    chatList.prepend(div);
+  });
+  socketio.on("request_accepted", function (data) {
+    const noChat = document.getElementById("no-chat-msg");
+    if (noChat) noChat.remove();
+
+    const chatList = document.getElementById("chat-list");
+    const link = document.createElement("a");
+    link.href = "/chat/" + data.friend_id;
+    link.className = "list-group-item list-group-item-action";
+    link.innerHTML = `
+    <strong>${data.friend_name}</strong>
+    <br /><small class="text-muted">Click to chat</small>
+    `;
+    chatList.appendChild(link);
+  });
+</script>
+{% if active_friend %}
+<script>
   const room = "{{ room }}";
   const currentUserId = {{ current_user.id }};
 
@@ -112,18 +169,18 @@
   socketio.emit("join", { room: room });
 
   const chatForm = document.getElementById("chat-form");
-  chatForm.addEventListener("submit", function(e) {
+  chatForm.addEventListener("submit", function (e) {
     e.preventDefault();
     messageInput = document.getElementById("message-input");
     text = messageInput.value.trim();
     if (text !== "") {
-      socketio.emit("message", { room: room, message: text});
+      socketio.emit("message", { room: room, message: text });
       messageInput.value = "";
     }
-   });
-   socketio.on("receive_message", function(data) {
+  });
+  socketio.on("receive_message", function (data) {
     const wrapper = document.createElement("div");
-    wrapper.className = "clearfix mb-2"
+    wrapper.className = "clearfix mb-2";
     if (data.sender_id === currentUserId) {
       wrapper.innerHTML = `
       <div
@@ -133,8 +190,7 @@
               <strong>You:</strong> ${data.message}
             </div>
       `;
-    }
-    else {
+    } else {
       wrapper.innerHTML = `
        <div
               class="p-2 bg-white rounded border float-left"
@@ -143,9 +199,9 @@
               <strong>${data.sender}:</strong> ${data.message}
             </div>
       `;
-    };
+    }
     messagesDiv.appendChild(wrapper);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
-   });
+  });
 </script>
 {% endif %} {% endblock %}
