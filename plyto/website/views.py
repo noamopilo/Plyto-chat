@@ -1,13 +1,29 @@
 from flask import Blueprint, render_template, request, flash, redirect, url_for
 from flask_login import login_required, current_user
-from .models import User
-from . import db
+from .models import User, Message, Friendship
+from . import db, socketio
+from flask_socketio import join_room, emit
+from sqlalchemy import or_
 
 views = Blueprint("views", __name__)
 
 def get_room_name(user1_id, user2_id):
     ids = sorted([user1_id, user2_id])
     return f"room_{ids[0]}_{ids[1]}"
+
+def get_pending_requests(user_id):
+    return Friendship.query.filter_by(receiver_id=user_id, status="pending").all()
+
+def get_friends(user_id):
+    friendships = Friendship.query.filter_by( Friendship.status == "accepted", or_(Friendship.sender_id == user_id, Friendship.receiver_id == user_id)).all()
+    
+    friends_list = []
+    for f in friendships:
+        if f.sender_id == user_id:
+            friends_list.append(f.receiver)
+        else:
+            friends_list.append(f.sender)
+    return friends_list
 
 @views.route("/")
 @login_required
@@ -50,6 +66,22 @@ def add_friend():
             
             flash(f"{target_user.first_name} added!", category="success")
             return redirect(url_for("views.home"))
+        
     
     return render_template("add_friend.html", user=current_user)
     
+
+@socketio.on("join")
+def handle_join(data):
+    room = data["room"]
+    join_room(room)
+    
+@socketio.on("message")
+def message(data):
+    room = data["room"]
+    text = data["message"]
+    
+    msg = Message(sender_id=current_user.id, room=room, content=text)
+    db.session.add(msg)
+    db.session.commit()
+    emit("receive_message", {"message": text, "sender": current_user.first_name, "sender_id": current_user.id}, to=room)
