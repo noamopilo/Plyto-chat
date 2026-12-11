@@ -85,8 +85,8 @@ def accept_friend(request_id):
     req = Friendship.query.get_or_404(request_id)
     if req.receiver_id == current_user.id:
         req.status = "accepted"
-        socketio.emit("request_accepted", {"friend_id": current_user.id, "friend_name": current_user.first_name}, to=f"user_{req.sender_id}")
         db.session.commit()
+        socketio.emit("request_accepted", {"friend_id": current_user.id, "friend_name": current_user.first_name}, to=f"user_{req.sender_id}")
         flash("Friend request accepted!", category="success")
     return redirect(url_for("views.home"))
 
@@ -98,6 +98,18 @@ def decline_friend(request_id):
         db.session.delete(req)
         db.session.commit()
         flash("Friend request declined.", category="info")
+    return redirect(url_for("views.home"))
+
+@views.route("/remove-friend/<int:friend_id>", methods=["POST"])
+@login_required
+def remove_friend(friend_id):
+    friendship = Friendship.query.filter(or_(and_(Friendship.sender_id == current_user.id, Friendship.receiver_id == friend_id),
+                                                   and_(Friendship.sender_id == friend_id, Friendship.receiver_id == current_user.id))).first()
+    if friendship: 
+        db.session.delete(friendship)
+        db.session.commit()
+        socketio.emit("friend_removed", {"friend_id": current_user.id}, to=f"user_{friend_id}")
+        flash("Friend removed.", category="info")
     return redirect(url_for("views.home"))
 
 @socketio.on("join")

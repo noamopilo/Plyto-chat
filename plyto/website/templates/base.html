@@ -43,6 +43,7 @@
         {% endif %}
       </div>
     </nav>
+    <div id="alert-container"></div>
 
     {% with messages = get_flashed_messages(with_categories=true) %} {% if
     messages %} {% for category, message in messages %} {% if category ==
@@ -62,7 +63,9 @@
     </div>
     {% endif %} {% endfor %} {% endif %} {% endwith %}
     <br /><br />
-    <div class="container">{% block content %} {% endblock %}</div>
+    <div class="container" id="main-container">
+      {% block content %} {% endblock %}
+    </div>
 
     <script
       src="https://code.jquery.com/jquery-3.2.1.slim.min.js"
@@ -79,7 +82,11 @@
       integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl"
       crossorigin="anonymous"
     ></script>
-    <script src="https://cdn.socket.io/4.8.4/socket.io.min.js" integrity="sha384-fBrXvbDtHoeKWJ/hcA6M+YGueiDW+h45I7V6F2kD1S8bOkrF9rZYPLVkCR6BLR/1" crossorigin="anonymous"></script>
+    <script
+      src="https://cdn.socket.io/4.8.4/socket.io.min.js"
+      integrity="sha384-fBrXvbDtHoeKWJ/hcA6M+YGueiDW+h45I7V6F2kD1S8bOkrF9rZYPLVkCR6BLR/1"
+      crossorigin="anonymous"
+    ></script>
     {% block javascript %} {% endblock %}
   </body>
 </html>

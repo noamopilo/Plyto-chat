@@ -50,16 +50,22 @@
             </div>
           </div>
           {% endfor %} {% for friend in friends %}
-          <a
-            href="/chat/{{ friend.id }}"
-            class="list-group-item list-group-item-action {% if active_friend and active_friend.id == friend.id %}active{% endif %}"
-          >
-            <strong>{{ friend.first_name }}</strong>
-            <br /><small class="text-muted">Click to chat</small>
-          </a>
-          {% else %}
-          <div class="p-3 text-muted text-center" id="no-chat-msg">
-            You don't have any chats yet
+          <div class="list-group-item d-flex justify-content-between align-items-center {% if active_friend and active_friend.id == friend.id %}active{% enfid %}" id="friend-item-{{ friend.id }}">
+            <a
+              href="/chat/{{ friend.id }}"
+              class="text-decoration-none flex-grow-1 {% if active_friend and active_friend.id == friend.id %}text-white{% else %}text-dark{% endif %}"
+            >
+              <strong>{{ friend.first_name }}</strong>
+              <br /><small class="{% if active_friend and active_friend.id == friend.id %}text-light{% else %}text-muted{% endif %}">Click to chat</small>
+            </a>
+            <div class="dropdown">
+              <button class="btn btn-sm btn-link"></button>
+            </div>
+
+            {% else %}
+            <div class="p-3 text-muted text-center" id="no-chat-msg">
+              You don't have any chats yet
+            </div>
           </div>
           {% endfor %}
         </div>
@@ -155,6 +161,17 @@
     <br /><small class="text-muted">Click to chat</small>
     `;
     chatList.appendChild(link);
+
+    const alertDiv = document.createElement("div");
+    alertDiv.className = "alert alert-success alert-dismissable fade show";
+    alertDiv.setAttribute("role", "alert");
+    alertDiv.innerHTML = `
+    ${data.friend_name} accepted your friend request!
+    <button type="button" class="close" data-dismiss="alert">
+      <span aria-hidden="true">&times;</span>
+    </button>
+    `;
+    document.getElementById("alert-container").prepend(alertDiv);
   });
 </script>
 {% if active_friend %}
