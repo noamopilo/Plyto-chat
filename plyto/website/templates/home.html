@@ -50,22 +50,41 @@
             </div>
           </div>
           {% endfor %} {% for friend in friends %}
-          <div class="list-group-item d-flex justify-content-between align-items-center {% if active_friend and active_friend.id == friend.id %}active{% enfid %}" id="friend-item-{{ friend.id }}">
+          <div
+            class="list-group-item d-flex justify-content-between align-items-center {% if active_friend and active_friend.id == friend.id %}active{% endif %}"
+            id="friend-item-{{ friend.id }}"
+          >
             <a
               href="/chat/{{ friend.id }}"
               class="text-decoration-none flex-grow-1 {% if active_friend and active_friend.id == friend.id %}text-white{% else %}text-dark{% endif %}"
             >
               <strong>{{ friend.first_name }}</strong>
-              <br /><small class="{% if active_friend and active_friend.id == friend.id %}text-light{% else %}text-muted{% endif %}">Click to chat</small>
+              <br /><small
+                class="{% if active_friend and active_friend.id == friend.id %}text-light{% else %}text-muted{% endif %}"
+                >Click to chat</small
+              >
             </a>
             <div class="dropdown">
-              <button class="btn btn-sm btn-link"></button>
+              <button
+                class="btn btn-sm btn-link {% if active_friend and active_friend.id == friend.id %}text-white{% else %}text-dark{% endif %}"
+                type="button"
+                data-toggle="dropdown"
+              >
+                <i class="fa fa-ellipsis-v"></i>
+              </button>
+              <div class="dropdown-menu dropdown-menu-right">
+                <form action="/remove-friend/{{ friend.id }}" method="post">
+                  <button type="submit" class="dropdown-item text-danger">
+                    Remove friend
+                  </button>
+                </form>
+              </div>
             </div>
+          </div>
 
-            {% else %}
-            <div class="p-3 text-muted text-center" id="no-chat-msg">
-              You don't have any chats yet
-            </div>
+          {% else %}
+          <div class="p-3 text-muted text-center" id="no-chat-msg">
+            You don't have any chats yet
           </div>
           {% endfor %}
         </div>
@@ -148,6 +167,18 @@
     `;
     chatList.prepend(div);
   });
+  function showDangerAlert(text) {
+    const alertDiv = document.createElement("div");
+    alertDiv.className = "alert alert-danger alert-dismissable fade show";
+    alertDiv.setAttribute("role", "alert");
+    alertDiv.innerHTML = `
+    ${text}
+    <button type="button" class="close" data-dismiss="alert">
+      <span aria-hidden="true">&times;</span>
+    </button>
+    `;
+    document.getElementById("alert-container").prepend(alertDiv);
+  }
   socketio.on("request_accepted", function (data) {
     const noChat = document.getElementById("no-chat-msg");
     if (noChat) noChat.remove();
@@ -156,6 +187,7 @@
     const link = document.createElement("a");
     link.href = "/chat/" + data.friend_id;
     link.className = "list-group-item list-group-item-action";
+    link.id = "friend-item-" + data.friend_id;
     link.innerHTML = `
     <strong>${data.friend_name}</strong>
     <br /><small class="text-muted">Click to chat</small>
@@ -172,6 +204,29 @@
     </button>
     `;
     document.getElementById("alert-container").prepend(alertDiv);
+  });
+
+  const savedMsg = sessionStorage.getItem("removed_msg");
+  if (savedMsg) {
+    sessionStorage.removeItem("removed_msg");
+    showDangerAlert(savedMsg);
+  }
+
+  socketio.on("friend_removed", function (data) {
+    const friend_link = document.getElementById(
+      "friend-item-" + data.friend_id,
+    );
+    if (friend_link) {
+      friend_link.remove();
+    }
+    const msg = data.friend_name + " removed you as a friend.";
+
+    if (window.location.pathname === "/chat/" + data.friend_id) {
+      sessionStorage.setItem("removed_msg", msg);
+      window.location.href = "/";
+    } else {
+      showDangerAlert(msg);
+    }
   });
 </script>
 {% if active_friend %}

@@ -108,7 +108,7 @@ def remove_friend(friend_id):
     if friendship: 
         db.session.delete(friendship)
         db.session.commit()
-        socketio.emit("friend_removed", {"friend_id": current_user.id}, to=f"user_{friend_id}")
+        socketio.emit("friend_removed", {"friend_id": current_user.id, "friend_name": current_user.first_name}, to=f"user_{friend_id}")
         flash("Friend removed.", category="info")
     return redirect(url_for("views.home"))
 
