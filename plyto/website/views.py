@@ -4,6 +4,8 @@ from .models import User, Message, Friendship, ApiKey
 from . import db, socketio
 from flask_socketio import join_room, emit
 from sqlalchemy import or_, and_
+import json
+import urllib.request
 
 views = Blueprint("views", __name__)
 
@@ -24,6 +26,16 @@ def get_friends(user_id):
         else:
             friends_list.append(f.sender)
     return friends_list
+
+HACKCLUB_URL = "https://ai.hackclub.com/proxy/v1/chat/completions"
+HACKCLUB_MODEL = "qwen/qwen3-32b"
+
+def ask_ai(url, api_key, model, messages):
+    body = json.dumps({"model": model, "messages": messages}).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"})
+    with urllib.request.urlopen(req, timeout=30) as response:
+        data = json.loads(response.read().decode("utf-8"))
+    return data["choices"][0]["message"]["content"]
 
 @views.route("/")
 @login_required
@@ -129,6 +141,31 @@ def message(data):
     db.session.add(msg)
     db.session.commit()
     emit("receive_message", {"message": text, "sender": current_user.first_name, "sender_id": current_user.id}, to=room)
+    
+    parts = room.split("_")
+    other_id = int(parts[1]) if int(parts[2]) == current_user.id else int(parts[2])
+    other_user = User.query.get(other_id)
+    
+    if other_user and other_user.is_ai:
+        history = Message.query.filter_by(room=room).order_by(Message.date.asc()).all()
+        messages = [{"role": "system", "content": "You'r friendly assistant keep answers short."}]
+        for m in history[-5:]:
+            if m.sender_id == other_id:
+                messages.append({"role": "assistant", "content": m.content})
+            else:
+                messages.append({"role": "user", "content": m.content})
+        
+        try:
+            hackclub_key = ApiKey.query.filter_by(user_id=current_user.id, provider="hackclub").first()
+            if not hackclub_key:
+                raise Exception("no Hack Club AI API key set in Settings.")
+            reply = ask_ai(HACKCLUB_URL, hackclub_key.api_key, HACKCLUB_MODEL, messages)
+        except Exception as e:
+            reply = f"Error: {e}."
+        ai_msg = Message(sender_id=other_id, room=room, content=reply)
+        db.session.add(ai_msg)
+        db.session.commit()
+        emit("receive_message", {"message": reply, "sender": other_user.first_name, "sender_id": other_id}, to=room)
 
 @views.route("/settings", methods=["GET", "POST"])
 @login_required
@@ -164,7 +201,11 @@ def start_ai_chat():
     choice = request.form.get("ai_choice")
     
     if choice == "hackclub_ai":
-        ai_user = User.query.filter_by(unique_code="HACKCLUB-AI").first()
+     hackclub_key = ApiKey.query.filter_by(user_id=current_user.id, provider="hackclub").first()
+     if not hackclub_key:
+        flash("Add a Hack Club API key in Settings first!", category="error")
+        return redirect(url_for("views.ai_chat"))
+     ai_user = User.query.filter_by(unique_code="HACKCLUB-AI").first()
     elif choice.startswith("key_"):
         key = ApiKey.query.get_or_404(int(choice[4:]))
         if key.user_id != current_user.id:
