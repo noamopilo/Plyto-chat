@@ -1,0 +1,65 @@
+{% extends "base.html" %} {% block title %}Settings{% endblock %} {% block
+content %}
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <h3 class="text-center mb-4">Your API keys</h3>
+
+      <form method="post">
+        <div class="form-group">
+          <label for="provider">Provider</label>
+          <select class="form-control" name="provider" id="provider">
+            <option value="openai">OpenAI</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="groq">Groq</option>
+            <option value="google">Google</option>
+            <option value="hackclub">Hack Club AI</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="model_name">Model name</label>
+          <input
+            type="text"
+            name="model_name"
+            id="model_name"
+            class="form-control"
+            placeholder="model-name..."
+          />
+        </div>
+        <div class="form-group">
+          <label for="api_key">API key</label>
+          <input
+            type="password"
+            name="api_key"
+            id="api_key"
+            class="form-control"
+            required
+          />
+        </div>
+        <br />
+        <button type="submit" class="btn btn-primary btn-block">Add key</button>
+      </form>
+      <hr />
+      <h5>Saved keys</h5>
+      {% for key in api_keys %}
+      <div
+        class="d-flex justify-content-between align-items-center border rounded p-2 mb-2"
+      >
+        <div>
+          <strong>{{ key.provider }}</strong>
+          <small class="text-muted">{{ key.model_name }}</small>
+          <br />
+          <small class="text-muted">{{ key.api_key[:6] }}••••••</small>
+        </div>
+        <form action="/delete-key/{{ key.id }}" method="post">
+          <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+        </form>
+      </div>
+      {% else %}
+      <p class="text-muted">You don't have any API keys.</p>
+      {% endfor %}
+      <br />
+    </div>
+  </div>
+</div>
+{% endblock %}

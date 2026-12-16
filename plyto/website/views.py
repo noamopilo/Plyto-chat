@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, flash, redirect, url_for
 from flask_login import login_required, current_user
-from .models import User, Message, Friendship
+from .models import User, Message, Friendship, ApiKey
 from . import db, socketio
 from flask_socketio import join_room, emit
 from sqlalchemy import or_, and_
@@ -64,6 +64,9 @@ def add_friend():
         elif target_user.id == current_user.id:
             flash("You canot add yourself as a friend!", category="error")
         
+        elif target_user.is_ai:
+            flash("You can't send a user request to an AI!", category="error")
+        
         else:
             existing = Friendship.query.filter(or_(and_(Friendship.sender_id == current_user.id, Friendship.receiver_id == target_user.id),
                                                    and_(Friendship.sender_id == target_user.id, Friendship.receiver_id == current_user.id))).first()
@@ -126,3 +129,70 @@ def message(data):
     db.session.add(msg)
     db.session.commit()
     emit("receive_message", {"message": text, "sender": current_user.first_name, "sender_id": current_user.id}, to=room)
+
+@views.route("/settings", methods=["GET", "POST"])
+@login_required
+def settings():
+    if request.method == "POST":
+        provider = request.form.get("provider")
+        model_name = request.form.get("model_name")
+        api_key = request.form.get("api_key")
+        
+        if api_key:
+            new_key = ApiKey(user_id=current_user.id, provider=provider, model_name=model_name, api_key=api_key)
+            db.session.add(new_key)
+            db.session.commit();
+            flash("API key added!", category="success")
+        else:
+            flash("The API key is required.", category="error")
+    api_keys = ApiKey.query.filter_by(user_id=current_user.id).all()
+    return render_template("settings.html", user=current_user, api_keys=api_keys)
+
+@views.route("/delete-key/<int:key_id>", methods=["POST"])
+@login_required
+def delete_key(key_id):
+    key = ApiKey.query.get_or_404(key_id)
+    if key.user_id == current_user.id:
+        db.session.delete(key)
+        db.session.commit()
+        flash("API key deleted successfully!", category="success")
+    return redirect(url_for("views.settings"))
+
+@views.route("/start-ai-chat", methods=["POST"])
+@login_required
+def start_ai_chat():
+    choice = request.form.get("ai_choice")
+    
+    if choice == "hackclub_ai":
+        ai_user = User.query.filter_by(unique_code="HACKCLUB-AI").first()
+    elif choice.startswith("key_"):
+        key = ApiKey.query.get_or_404(int(choice[4:]))
+        if key.user_id != current_user.id:
+            flash("This is not your API key!", category="error")
+            return redirect(url_for("views.home"))
+        ai_user = User.query.filter_by(unique_code=f"AI-{key.id}").first()
+        if not ai_user:
+            ai_user = User(email=f"{key.id}@ai.com", password="no-login", first_name=key.model_name, unique_code=f"AI-{key.id}", is_ai=True)
+            db.session.add(ai_user)
+            db.session.commit()
+    else:
+        flash("No AI chosen", category="error")
+        return redirect(url_for("views.home"))
+    
+    existing = Friendship.query.filter_by(sender_id=current_user.id, receiver_id=ai_user.id).first()
+    if existing:
+        if existing.status != "accepted":
+            existing.status = "accepted"
+            db.session.commit()
+        else:
+            friendship = Friendship(sender_id=current_user.id, receiver_id=ai_user.id, status="accepted")
+            db.session.add(friendship)
+            db.session.commit()
+    
+    return redirect(url_for("views.chat", friend_id=ai_user.id))
+
+@views.route("/ai-chat", methods=["GET"])
+@login_required
+def ai_chat():
+    api_keys = ApiKey.query.filter_by(user_id=current_user.id).all()
+    return render_template("ai_chat.html", user=current_user, api_keys=api_keys)

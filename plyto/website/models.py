@@ -3,7 +3,13 @@ from flask_login import UserMixin
 from sqlalchemy.sql import func
 
 
-    
+class ApiKey(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    provider = db.Column(db.String(100))
+    model_name = db.Column(db.String(200))
+    api_key = db.Column(db.String(300), nullable=False)
+    user = db.relationship("User")
 
 class User(db.Model, UserMixin):
     id = db.Column(db.Integer, primary_key=True)
@@ -11,6 +17,7 @@ class User(db.Model, UserMixin):
     password = db.Column(db.String(150))
     first_name = db.Column(db.String(150))
     unique_code = db.Column(db.String(10), unique=True)
+    is_ai = db.Column(db.Boolean, default=False)
     
 class Message(db.Model):
     id = db.Column(db.Integer, primary_key=True)
