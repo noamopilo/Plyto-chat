@@ -4,22 +4,16 @@ content %}
   <div class="row justify-content-center">
     <div class="col-md-6">
       <h3 class="text-center mb-4">Choose an AI</h3>
-      <form action="/start-ai-chat" method="post">
-        <input type="hidden" name="ai_choice" value="hackclub_ai" />
-        <button type="submit" class="btn btn-success btn-block">
-          Hack Club AI
-        </button>
-      </form>
       {% for key in api_keys %}
       <form action="/start-ai-chat" method="post" class="mt-2">
         <input type="hidden" name="ai_choice" value="key_{{ key.id }}" />
-        <button type="submit" class="btn btn-outline-success btn-block">
+        <button type="submit" class="btn btn-outline-success w-100">
           <i class="fa fa-robot"></i> {{ key.provider }} · {{ key.model_name }}
         </button>
       </form>
       {% endfor %}
       <hr />
-      <a href="/settings" class="btn btn-outline-primary btn-block">
+      <a href="/settings" class="btn btn-outline-primary w-100">
         <i class="fa fa-plus"></i> Add a new API key
       </a>
     </div>

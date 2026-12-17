@@ -3,12 +3,12 @@
 <div class="container-fluid" style="margin-top: -20px">
   <div class="d-md-none mb-3">
     <button
-      class="btn btn-block btn-dark"
+      class="btn btn-dark w-100"
       type="button"
-      data-toggle="collapse"
-      data-target="#chatSidebar"
+      data-bs-toggle="collapse"
+      data-bs-target="#chatSidebar"
     >
-      <i class="fa fa-bars"></i>Open / Close Chats
+      <i class="fa fa-bars"></i> Open / Close Chats
     </button>
   </div>
 
@@ -20,7 +20,13 @@
         >
           <h5 class="mb-0">Chats</h5>
           <div class="dropdown">
-            <button class="btn btn-primary dropdown-toggle" type="button" data-toggle="dropdown">+ new chat</button>
+            <button
+              class="btn btn-primary dropdown-toggle"
+              type="button"
+              data-bs-toggle="dropdown"
+            >
+              + new chat
+            </button>
             <div class="dropdown-menu">
               <a class="dropdown-item" href="/add-friend">Add a friend</a>
               <a class="dropdown-item" href="/ai-chat">Chat with AI</a>
@@ -42,7 +48,7 @@
               <form
                 action="/accept-friend/{{ req.id }}"
                 method="post"
-                class="mr-2"
+                class="me-2"
               >
                 <button type="submit" class="btn btn-sm btn-success">
                   Accept
@@ -62,7 +68,7 @@
           >
             <a
               href="/chat/{{ friend.id }}"
-              class="text-decoration-none flex-grow-1 {% if active_friend and active_friend.id == friend.id %}text-white{% else %}text-dark{% endif %}"
+              class="text-decoration-none flex-grow-1 {% if active_friend and active_friend.id == friend.id %}text-white{% else %}text-body{% endif %}"
             >
               <strong>{{ friend.first_name }}</strong>
               <br /><small
@@ -72,16 +78,16 @@
             </a>
             <div class="dropdown">
               <button
-                class="btn btn-sm btn-link {% if active_friend and active_friend.id == friend.id %}text-white{% else %}text-dark{% endif %}"
+                class="btn btn-sm btn-link {% if active_friend and active_friend.id == friend.id %}text-white{% else %}text-body{% endif %}"
                 type="button"
-                data-toggle="dropdown"
+                data-bs-toggle="dropdown"
               >
                 <i class="fa fa-ellipsis-v"></i>
               </button>
-              <div class="dropdown-menu dropdown-menu-right">
+              <div class="dropdown-menu dropdown-menu-end">
                 <form action="/remove-friend/{{ friend.id }}" method="post">
                   <button type="submit" class="dropdown-item text-danger">
-                    Remove friend
+                    Remove chat
                   </button>
                 </form>
               </div>
@@ -108,39 +114,38 @@
           id="messages"
         >
           {% for msg in messages %} {% if msg.sender_id == current_user.id %}
-          <div class="clearfix mb-2">
+          <div class="mb-2 d-flex justify-content-end">
             <div
-              class="p-2 bg-primary text-white rounded border float-right"
-              style="max-width: 75%"
+              class="p-2 bg-primary text-white rounded border"
+              style="max-width: 85%"
             >
               <strong>You:</strong> {{ msg.content }}
             </div>
           </div>
           {% else %}
-          <div class="clearfix mb-2">
+          <div class="mb-2 d-flex justify-content-start">
             <div
-              class="p-2 bg-white rounded border float-left"
-              style="max-width: 75%"
+              class="p-2 bg-white text-dark rounded border"
+              style="max-width: 85%"
             >
               <strong>{{ msg.sender.first_name }}:</strong> {{ msg.content}}
             </div>
           </div>
           {% endif %} {% endfor %}
         </div>
-        <div class="card-footer">
-          <form class="input-group" id="chat-form">
-            <input
-              type="text"
-              class="form-control"
-              placeholder="Typ anything..."
-              id="message-input"
-              required
-            />
-            <div class="input-group-append">
-              <button class="btn btn-primary" type="submit">Send</button>
-            </div>
-          </form>
-        </div>
+        <form
+          class="input-group rounded-0 rounded-bottom overflow-hidden"
+          id="chat-form"
+        >
+          <input
+            type="text"
+            class="form-control bg-dark text-white border-secondary"
+            placeholder="Typ anything..."
+            id="message-input"
+            required
+          />
+          <button class="btn btn-primary" type="submit">Send</button>
+        </form>
       </div>
       {% else %}
       <div class="card">
@@ -155,6 +160,28 @@
 {% endblock %} {% block javascript %}
 <script>
   var socketio = io();
+  socketio.on("unread_message", function (data) {
+    if (window.location.pathname === "/chat/" + data.friend_id) return;
+    const item = document.getElementById("friend-item-" + data.friend_id);
+    if (!item) return;
+    const link = item.querySelector("a");
+    let badge = document.getElementById("unread-badge-" + data.friend_id);
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.id = "unread-badge-" + data.friend_id;
+      badge.className = "badge rounded-pill bg-danger ms-2";
+      badge.textContent = "1";
+      link.appendChild(badge);
+    } else {
+      badge.textContent = parseInt(badge.textContent) + 1;
+    }
+  });
+
+  document
+    .querySelectorAll('[data-bs-toggle="dropdown"]')
+    .forEach(function (el) {
+      new bootstrap.Dropdown(el, { popperConfig: { strategy: "fixed" } });
+    });
   socketio.emit("join", { room: "user_{{ current_user.id }}" });
   socketio.on("new_request", function (data) {
     const chatList = document.getElementById("chat-list");
@@ -163,7 +190,7 @@
     div.innerHTML = `
     <small><strong>${data.sender_name}</strong></small>
     <div class="mt-2 d-flex">
-      <form action="/accept-friend/${data.req_id}" method="post" class="mr-2">
+      <form action="/accept-friend/${data.req_id}" method="post" class="me-2">
         <button type="submit" class="btn btn-sm btn-success">Accept</button>
       </form>
       <form action="/decline-friend/${data.req_id}" method="post">
@@ -175,13 +202,11 @@
   });
   function showDangerAlert(text) {
     const alertDiv = document.createElement("div");
-    alertDiv.className = "alert alert-danger alert-dismissable fade show";
+    alertDiv.className = "alert alert-danger alert-dismissible fade show";
     alertDiv.setAttribute("role", "alert");
     alertDiv.innerHTML = `
     ${text}
-    <button type="button" class="close" data-dismiss="alert">
-      <span aria-hidden="true">&times;</span>
-    </button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
     `;
     document.getElementById("alert-container").prepend(alertDiv);
   }
@@ -201,13 +226,11 @@
     chatList.appendChild(link);
 
     const alertDiv = document.createElement("div");
-    alertDiv.className = "alert alert-success alert-dismissable fade show";
+    alertDiv.className = "alert alert-success alert-dismissible fade show";
     alertDiv.setAttribute("role", "alert");
     alertDiv.innerHTML = `
     ${data.friend_name} accepted your friend request!
-    <button type="button" class="close" data-dismiss="alert">
-      <span aria-hidden="true">&times;</span>
-    </button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
     `;
     document.getElementById("alert-container").prepend(alertDiv);
   });
@@ -262,7 +285,7 @@
     if (data.sender_id === currentUserId) {
       wrapper.innerHTML = `
       <div
-              class="p-2 bg-primary text-white rounded border float-right"
+              class="p-2 bg-primary text-white rounded border float-end"
               style="max-width: 75%"
             >
               <strong>You:</strong> ${data.message}
@@ -271,7 +294,7 @@
     } else {
       wrapper.innerHTML = `
        <div
-              class="p-2 bg-white rounded border float-left"
+              class="p-2 text-dark bg-white rounded border float-start"
               style="max-width: 75%"
             >
               <strong>${data.sender}:</strong> ${data.message}

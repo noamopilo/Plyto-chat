@@ -118,10 +118,11 @@ def decline_friend(request_id):
 @views.route("/remove-friend/<int:friend_id>", methods=["POST"])
 @login_required
 def remove_friend(friend_id):
-    friendship = Friendship.query.filter(or_(and_(Friendship.sender_id == current_user.id, Friendship.receiver_id == friend_id),
-                                                   and_(Friendship.sender_id == friend_id, Friendship.receiver_id == current_user.id))).first()
-    if friendship: 
+    friendships = Friendship.query.filter(or_(and_(Friendship.sender_id == current_user.id, Friendship.receiver_id == friend_id),
+                                                   and_(Friendship.sender_id == friend_id, Friendship.receiver_id == current_user.id))).all()
+    for friendship in friendships:
         db.session.delete(friendship)
+    if friendships:
         db.session.commit()
         socketio.emit("friend_removed", {"friend_id": current_user.id, "friend_name": current_user.first_name}, to=f"user_{friend_id}")
         flash("Friend removed.", category="info")
@@ -145,6 +146,9 @@ def message(data):
     parts = room.split("_")
     other_id = int(parts[1]) if int(parts[2]) == current_user.id else int(parts[2])
     other_user = User.query.get(other_id)
+    
+    if other_user and not other_user.is_ai:
+        socketio.emit("unread_message", {"friend_id": current_user.id, "sender_name": current_user.first_name}, to=f"user_{other_id}")
     
     if other_user and other_user.is_ai:
         history = Message.query.filter_by(room=room).order_by(Message.date.asc()).all()
@@ -221,15 +225,14 @@ def start_ai_chat():
         return redirect(url_for("views.home"))
     
     existing = Friendship.query.filter_by(sender_id=current_user.id, receiver_id=ai_user.id).first()
-    if existing:
-        if existing.status != "accepted":
-            existing.status = "accepted"
-            db.session.commit()
-        else:
-            friendship = Friendship(sender_id=current_user.id, receiver_id=ai_user.id, status="accepted")
-            db.session.add(friendship)
-            db.session.commit()
     
+    if not existing:
+        friendship = Friendship(sender_id=current_user.id, receiver_id=ai_user.id, status="accepted")
+        db.session.add(friendship)
+        db.session.commit()
+    elif existing.status != "accepted":
+        existing.status = "accepted"
+        db.session.commit()
     return redirect(url_for("views.chat", friend_id=ai_user.id))
 
 @views.route("/ai-chat", methods=["GET"])

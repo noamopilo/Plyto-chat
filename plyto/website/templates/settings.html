@@ -6,7 +6,7 @@ content %}
       <h3 class="text-center mb-4">Your API keys</h3>
 
       <form method="post">
-        <div class="form-group">
+        <div class="mb-3">
           <label for="provider">Provider</label>
           <select class="form-control" name="provider" id="provider">
             <option value="openai">OpenAI</option>
@@ -16,7 +16,7 @@ content %}
             <option value="hackclub">Hack Club AI</option>
           </select>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
           <label for="model_name">Model name</label>
           <input
             type="text"
@@ -26,7 +26,7 @@ content %}
             placeholder="model-name..."
           />
         </div>
-        <div class="form-group">
+        <div class="mb-3">
           <label for="api_key">API key</label>
           <input
             type="password"
@@ -37,7 +37,7 @@ content %}
           />
         </div>
         <br />
-        <button type="submit" class="btn btn-primary btn-block">Add key</button>
+        <button type="submit" class="btn btn-primary w-100">Add key</button>
       </form>
       <hr />
       <h5>Saved keys</h5>
