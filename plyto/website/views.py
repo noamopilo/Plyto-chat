@@ -159,7 +159,7 @@ def message(data):
     msg = Message(sender_id=current_user.id, room=room, content=text)
     db.session.add(msg)
     db.session.commit()
-    emit("receive_message", {"message": text, "sender": current_user.first_name, "sender_id": current_user.id, "time": datetime.now().strftime("%H:%M"), "day": datetime.now().strftime("%Y-%m-%d"), "daylabel": day_label_filter(datetime.now())}, to=room)
+    emit("receive_message", {"message": text, "sender": current_user.first_name, "sender_id": current_user.id, "time": datetime.now().strftime("%H:%M"), "day": datetime.now().strftime("%Y-%m-%d"), "daylabel": day_label_filter(datetime.now()), "id": msg.id}, to=room)
     
     parts = room.split("_")
     other_id = int(parts[1]) if int(parts[2]) == current_user.id else int(parts[2])
@@ -196,7 +196,15 @@ def message(data):
         ai_msg = Message(sender_id=other_id, room=room, content=reply)
         db.session.add(ai_msg)
         db.session.commit()
-        emit("receive_message", {"message": reply, "sender": other_user.first_name, "sender_id": other_id, "time": datetime.now().strftime("%H:%M"), "day": datetime.now().strftime("%Y-%m-%d"), "daylabel": day_label_filter(datetime.now())}, to=room)
+        emit("receive_message", {"message": reply, "sender": other_user.first_name, "sender_id": other_id, "time": datetime.now().strftime("%H:%M"), "day": datetime.now().strftime("%Y-%m-%d"), "daylabel": day_label_filter(datetime.now()), "id": ai_msg.id}, to=room)
+
+@socketio.on("delete_message")
+def delete_message(data):
+    msg = Message.query.get(data["id"])
+    if msg and msg.sender_id == current_user.id and msg.room == data["room"]:
+        db.session.delete(msg)
+        db.session.commit()
+        emit("message_deleted", {"id": data["id"]}, to=data["room"])
 
 @views.route("/settings", methods=["GET", "POST"])
 @login_required
