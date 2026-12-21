@@ -1,6 +1,7 @@
 from . import db
 from flask_login import UserMixin
 from sqlalchemy.sql import func
+from datetime import datetime
 
 
 class ApiKey(db.Model):
@@ -23,7 +24,7 @@ class Message(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     room = db.Column(db.String(50), nullable=False)
     content = db.Column(db.String(1000), nullable=False)
-    date = db.Column(db.DateTime(timezone=True), default=func.now())
+    date = db.Column(db.DateTime(timezone=True), default=datetime.now)
     sender_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     sender = db.relationship("User")
     

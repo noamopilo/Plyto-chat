@@ -6,8 +6,20 @@ from flask_socketio import join_room, emit
 from sqlalchemy import or_, and_
 import json
 import urllib.request
+from datetime import datetime, timedelta
 
 views = Blueprint("views", __name__)
+
+@views.app_template_filter("daylabel")
+def day_label_filter(value):
+    today = datetime.now().date()
+    d = value.date()
+    if d == today:
+        return "Today"
+    if d == today - timedelta(days=1):
+        return "Yesterday"
+    return d.strftime("%B %d, %Y")
+    
 
 def get_room_name(user1_id, user2_id):
     ids = sorted([user1_id, user2_id])
@@ -27,8 +39,14 @@ def get_friends(user_id):
             friends_list.append(f.sender)
     return friends_list
 
-HACKCLUB_URL = "https://ai.hackclub.com/proxy/v1/chat/completions"
 HACKCLUB_MODEL = "qwen/qwen3-32b"
+PROVIDER_URLS = {
+    "hackclub": "https://ai.hackclub.com/proxy/v1/chat/completions",
+    "openai": "https://api.openai.com/v1/chat/completions",
+    "groq": "https://api.groq.com/openai/v1/chat/completions",
+    "openrouter": "https://openrouter.ai/api/v1/chat/completions",
+    "google": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+}
 
 def ask_ai(url, api_key, model, messages):
     body = json.dumps({"model": model, "messages": messages}).encode("utf-8")
@@ -141,7 +159,7 @@ def message(data):
     msg = Message(sender_id=current_user.id, room=room, content=text)
     db.session.add(msg)
     db.session.commit()
-    emit("receive_message", {"message": text, "sender": current_user.first_name, "sender_id": current_user.id}, to=room)
+    emit("receive_message", {"message": text, "sender": current_user.first_name, "sender_id": current_user.id, "time": datetime.now().strftime("%H:%M"), "day": datetime.now().strftime("%Y-%m-%d"), "daylabel": day_label_filter(datetime.now())}, to=room)
     
     parts = room.split("_")
     other_id = int(parts[1]) if int(parts[2]) == current_user.id else int(parts[2])
@@ -160,16 +178,25 @@ def message(data):
                 messages.append({"role": "user", "content": m.content})
         
         try:
-            hackclub_key = ApiKey.query.filter_by(user_id=current_user.id, provider="hackclub").first()
-            if not hackclub_key:
-                raise Exception("no Hack Club AI API key set in Settings.")
-            reply = ask_ai(HACKCLUB_URL, hackclub_key.api_key, HACKCLUB_MODEL, messages)
+            if other_user.unique_code.startswith("AI-"):
+                key = ApiKey.query.get(int(other_user.unique_code[3:]))
+                if not key:
+                    raise Exception("No API key!")
+                url = PROVIDER_URLS.get(key.provider)
+                if not url:
+                    raise Exception(f"Unknown provider: {key.provider}")
+                reply = ask_ai(url, key.api_key, key.model_name, messages)
+            else:
+                hackclub_key = ApiKey.query.filter_by(user_id=current_user.id, provider="hackclub").first()
+                if not hackclub_key:
+                    raise Exception("no Hack Club AI API key set in Settings.")
+                reply = ask_ai(PROVIDER_URLS["hackclub"], hackclub_key.api_key, HACKCLUB_MODEL, messages)
         except Exception as e:
             reply = f"Error: {e}."
         ai_msg = Message(sender_id=other_id, room=room, content=reply)
         db.session.add(ai_msg)
         db.session.commit()
-        emit("receive_message", {"message": reply, "sender": other_user.first_name, "sender_id": other_id}, to=room)
+        emit("receive_message", {"message": reply, "sender": other_user.first_name, "sender_id": other_id, "time": datetime.now().strftime("%H:%M"), "day": datetime.now().strftime("%Y-%m-%d"), "daylabel": day_label_filter(datetime.now())}, to=room)
 
 @views.route("/settings", methods=["GET", "POST"])
 @login_required
@@ -219,6 +246,9 @@ def start_ai_chat():
         if not ai_user:
             ai_user = User(email=f"{key.id}@ai.com", password="no-login", first_name=key.model_name, unique_code=f"AI-{key.id}", is_ai=True)
             db.session.add(ai_user)
+            db.session.commit()
+        elif ai_user.first_name != key.model_name:
+            ai_user.first_name = key.model_name
             db.session.commit()
     else:
         flash("No AI chosen", category="error")

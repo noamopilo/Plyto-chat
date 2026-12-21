@@ -5,17 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link
       rel="stylesheet"
-      href="https://bootswatch.com/5/darkly/bootstrap.min.css"
+      href="https://bootswatch.com/5/brite/bootstrap.min.css"
     />
     <link
       rel="stylesheet"
       href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css"
       crossorigin="anonymous"
     />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
     <title>{% block title %} {% endblock %}</title>
   </head>
   <body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
       <button
         class="navbar-toggler"
         type="button"
@@ -49,7 +53,7 @@
     {% with messages = get_flashed_messages(with_categories=true) %} {% if
     messages %} {% for category, message in messages %} {% if category ==
     "error" %}
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <div class="alert theme-danger alert-dismissible fade show" role="alert">
       {{message}}
       <button
         type="button"
@@ -59,7 +63,7 @@
       ></button>
     </div>
     {% elif category == "info" %}
-    <div class="alert alert-info alert-dismissible fade show" role="alert">
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
       {{message}}
       <button
         type="button"
@@ -69,7 +73,7 @@
       ></button>
     </div>
     {% else %}
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
+    <div class="alert theme-primary alert-dismissible fade show" role="alert">
       {{message}}
       <button
         type="button"
