@@ -116,7 +116,7 @@
           {% set ns = namespace(prev=none) %} {% for msg in messages %} {% if
           ns.prev == none or msg.date.date() != ns.prev %}
           <div class="d-flex justify-content-center my-2">
-            <small class="badge bg-secondary">{{ msg.date | daylabel }}</small>
+            <small class="badge bg-secondary opacity-50">{{ msg.date | daylabel }}</small>
           </div>
           {% endif %} {% if msg.sender_id == current_user.id %}
           <div class="mb-2 d-flex justify-content-end">
@@ -292,6 +292,13 @@
     }
   });
   socketio.on("receive_message", function (data) {
+    if (data.day !== lastDay) {
+      const separator = document.createElement("div");
+      separator.className = "d-flex justify-content-center my-2";
+      separator.innerHTML = `<small class="badge bg-secondary opacity-50">${data.daylabel}</small>`
+      messagesDiv.appendChild(separator);
+      lastDay = data.day;
+    }
     const wrapper = document.createElement("div");
     if (data.sender_id === currentUserId) {
       wrapper.className = "mb-2 d-flex justify-content-end";
