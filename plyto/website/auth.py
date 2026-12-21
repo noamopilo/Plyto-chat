@@ -8,6 +8,8 @@ from datetime import datetime, timedelta
 import os
 import smtplib
 from email.mime.text import MIMEText
+from dotenv import load_dotenv
+load_dotenv()
 
 RESET_CODES = {}
 
@@ -93,9 +95,9 @@ def forgot_password():
                 send_reset_email(email, code)
                 flash("A reset code was sent to your email.", category="info")
                 return redirect(url_for("auth.reset_password", email=email))
-            except Exception:
+            except Exception as e:
                 print(f"EMAIL FAILED - RESET CODE for {email}: {code}")
-                flash("Email sending failed.", category="error")
+                flash(f"Email sending failed. error: {e}", category="error")
         else:
             flash("No account found with that email.", category="error")
     return render_template("forgot_password.html", user=current_user)
