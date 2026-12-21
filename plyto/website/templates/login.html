@@ -1,5 +1,5 @@
 {% extends "base.html" %} {% block title %} Login {% endblock %} {% block
-content %} 
+content %}
 <form method="post">
   <h3 align="center">Login</h3>
   <div class="mb-3">
@@ -21,6 +21,11 @@ content %}
       class="form-control"
       placeholder="Enter password"
     />
+    <a
+      href="{{ url_for('auth.forgot_password') }}"
+      class="d-block text-center mt-3"
+      >Forgot password?</a
+    >
   </div>
   <br />
   <button type="submit" class="btn btn-primary">Login</button>

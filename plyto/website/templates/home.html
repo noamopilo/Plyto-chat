@@ -298,6 +298,7 @@
 {% if active_friend %}
 <script>
   const room = "{{ room }}";
+  const activeFriendName = "{{ active_friend.first_name }}";
   const currentUserId = {{ current_user.id }};
 
   const messagesDiv = document.getElementById("messages");
@@ -374,6 +375,17 @@
       if (!messagesDiv.querySelector('[data-day="' + day + '"]')) {
         const sep = document.getElementById("daysep-" + day);
         if (sep) sep.remove();
+      }
+      if (!messagesDiv.querySelector("[id^='msg-']")) {
+        messagesDiv.insertAdjacentHTML(
+          "beforeend", `
+          <div class="h-100 d-flex align-items-center justify-content-center text-muted" id="no-messages-msg">
+            <div class="text-center">
+              <p class="mb-0">No messages yet. Say hi to ${activeFriendName}!</p>
+            </div>
+          </div>
+          `
+        );
       }
     }
   });

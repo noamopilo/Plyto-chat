@@ -4,7 +4,23 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from . import db
 from flask_login import login_user, login_required, logout_user, current_user
 import secrets
+from datetime import datetime, timedelta
+import os
+import smtplib
+from email.mime.text import MIMEText
 
+RESET_CODES = {}
+
+def send_reset_email(to_email, code):
+    sender = os.environ.get("MAIL_EMAIL")
+    password = os.environ.get("MAIL_PASSWORD")
+    msg = MIMEText(f"Your Plyto password reset code is: {code}\n\nThis code expires in 15 minutes.")
+    msg["Subject"] = "Plyto - Password reset code"
+    msg["From"] = sender
+    msg["To"] = to_email
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+        server.login(sender, password)
+        server.send_message(msg)
 
 auth = Blueprint("auth", __name__)
 
@@ -64,3 +80,50 @@ def sign_up():
             
         
     return render_template("sign_up.html", user=current_user)
+
+@auth.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if request.method == "POST":
+        email = request.form.get("email")
+        user = User.query.filter_by(email=email).first()
+        if user:
+            code = secrets.token_hex(3).upper()
+            RESET_CODES[email] = {"code": code, "expires": datetime.now() + timedelta(minutes=15)}
+            try:
+                send_reset_email(email, code)
+                flash("A reset code was sent to your email.", category="info")
+                return redirect(url_for("auth.reset_password", email=email))
+            except Exception:
+                print(f"EMAIL FAILED - RESET CODE for {email}: {code}")
+                flash("Email sending failed.", category="error")
+        else:
+            flash("No account found with that email.", category="error")
+    return render_template("forgot_password.html", user=current_user)
+
+@auth.route("/reset-password/<email>", methods=["GET", "POST"])
+def reset_password(email):
+    if request.method == "POST":
+        code = request.form.get("code")
+        password1 = request.form.get("password1")
+        password2 = request.form.get("password2")
+        info = RESET_CODES.get(email)
+        if not info:
+            flash("No reset code found. Start again.", category="error")
+        elif info["expires"] < datetime.now():
+            RESET_CODES.pop(email, None)
+            flash("Your code expired. Request a new one.", category="error")
+        elif info["code"] != code.strip().upper():
+            flash("Wrong code.", category="error")
+        elif password1 != password2:
+            flash("Your passwords must match.", category="error")
+        elif len(password1) < 7:
+            flash("Your password must be at least 6 characters.", category="error")
+        else:
+            user = User.query.filter_by(email=email).first()
+            user.password = generate_password_hash(password1, method="pbkdf2:sha256")
+            db.session.commit()
+            RESET_CODES.pop(email, None)
+            flash("Password updated! Log in with your new password.", category="success")
+            return redirect(url_for("auth.login"))
+    return render_template("reset_password.html", email=email, user=current_user)
+            

@@ -278,3 +278,20 @@ def start_ai_chat():
 def ai_chat():
     api_keys = ApiKey.query.filter_by(user_id=current_user.id).all()
     return render_template("ai_chat.html", user=current_user, api_keys=api_keys)
+
+@views.route("/update-profile", methods=["POST"])
+@login_required
+def update_profile():
+    first_name = request.form.get("first_name")
+    email = request.form.get("email")
+    
+    if not first_name or not email:
+        flash("Name and email are required.", category="error")
+    elif User.query.filter(User.email == email, User.id != current_user.id).first():
+        flash("That email is already in use.", category="error")
+    else:
+        current_user.first_name = first_name
+        current_user.email = email
+        db.session.commit()
+        flash("Profile updated!", category="success")
+    return redirect(url_for("views.settings"))
