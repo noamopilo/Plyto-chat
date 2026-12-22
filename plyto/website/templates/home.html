@@ -34,6 +34,14 @@
             </div>
           </div>
         </div>
+        <div class="p-2">
+          <input
+            type="text"
+            id="chat-search"
+            class="form-control form-control-sm"
+            placeholder="Search chats..."
+          />
+        </div>
         <div
           class="list-group list-group-flush"
           style="max-height: 400px; overflow-y: auto"
@@ -344,8 +352,16 @@
 </div>
 {% endif %} {% endblock %} {% block javascript %}
 <script>
+  let unreadCount = 0;
+  const baseTitle = document.title;
   var socketio = io();
   socketio.on("unread_message", function (data) {
+    unreadCount++;
+    if (unreadCount > 0) {
+      document.title = `(${unreadCount}) ${baseTitle}`;
+    } else {
+      document.title = baseTitle;
+    }
     if (data.group_id) {
       if (window.location.pathname === "/group/" + data.group_id) return;
       const item = document.getElementById("group-item-" + data.group_id);
@@ -500,6 +516,20 @@
   socketio.on("friends_online", function (data) {
     data.user_ids.forEach(function (uid) {
       setOnline(uid, true);
+    });
+  });
+
+  const chatSearch = document.getElementById("chat-search");
+  chatSearch.addEventListener("input", function () {
+    const query = chatSearch.value.toLowerCase();
+    const items = document.querySelectorAll("#chat-list > .list-group-item");
+    items.forEach(function (item) {
+      const text = item.textContent.toLowerCase();
+      if (text.includes(query)) {
+        item.classList.remove("d-none");
+      } else {
+        item.classList.add("d-none");
+      }
     });
   });
 </script>

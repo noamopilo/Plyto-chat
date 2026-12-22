@@ -259,6 +259,7 @@ def message(data):
 def delete_message(data):
     msg = Message.query.get(data["id"])
     if msg and msg.sender_id == current_user.id and msg.room == data["room"]:
+        Reaction.query.filter_by(message_id=msg.id).delete()
         db.session.delete(msg)
         db.session.commit()
         emit("message_deleted", {"id": data["id"]}, to=data["room"])
