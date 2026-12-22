@@ -142,7 +142,17 @@
             {% if active_group %}{{ active_group.name }}{% else %}Chat with {{
             active_friend.first_name }}{% endif %}
           </h5>
+          {% if active_group %}
           <div class="dropdown">
+            
+            <button
+              class="btn btn-sm btn-outline-secondary"
+              type="button"
+              data-bs-toggle="modal"
+              data-bs-target="#membersModal"
+            >
+              Members
+            </button>
             <button
               class="btn btn-sm btn-outline-secondary dropdown-toggle"
               type="button"
@@ -169,6 +179,7 @@
               {% endfor %}
             </div>
           </div>
+          {% endif %}
         </div>
         <div
           class="card-body bg-light"
@@ -258,7 +269,32 @@
     </div>
   </div>
 </div>
-{% endblock %} {% block javascript %}
+{% if active_group %}
+<div class="modal fade" id="membersModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Members of {{ active_group.name }}</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <div class="modal-body">
+        {% for member in active_group.members %}
+        <div class="d-flex justify-content-between align-items-center py-1">
+          <span>{{ member.user.first_name }}</span>
+          {% if member.user_id == active_group.creator_id %}
+          <span class="badge bg-primary">Creator</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %} {% endblock %} {% block javascript %}
 <script>
   var socketio = io();
   socketio.on("unread_message", function (data) {
