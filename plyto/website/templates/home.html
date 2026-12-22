@@ -229,7 +229,17 @@
               id="msg-{{ msg.id }}"
               data-day="{{ msg.date.strftime('%Y-%m-%d') }}"
             >
-              <strong>You:</strong> {{ msg.content }} <br /><small
+              {% if msg.reply_to_id %} {% if msg.reply_to %}
+              <div class="small text-white-50 border-start ps-2 mb-1">
+                {{ msg.reply_to.sender.first_name }}: {{ msg.reply_to.content }}
+              </div>
+              {% else %}
+              <div class="small text-white-50 border-start ps-2 mb-1">
+                Deleted message
+              </div>
+              {% endif %} {% endif %}
+              <strong>You:</strong>
+              <span class="msg-text">{{ msg.content }}</span> <br /><small
                 class="text-white-50"
                 >{{ msg.date.strftime("%H:%M") }}</small
               >
@@ -260,8 +270,18 @@
               id="msg-{{ msg.id }}"
               data-day="{{ msg.date.strftime('%Y-%m-%d') }}"
             >
-              <strong>{{ msg.sender.first_name }}:</strong> {{ msg.content}}
-              <br /><small class="text-muted"
+              {% if msg.reply_to_id %} {% if msg.reply_to %}
+              <div class="small text-muted border-start ps-2 mb-1">
+                {{ msg.reply_to.sender.first_name }}: {{ msg.reply_to.content }}
+              </div>
+              {% else %}
+              <div class="small text-muted border-start ps-2 mb-1">
+                Deleted message
+              </div>
+              {% endif %} {% endif %}
+              <strong>{{ msg.sender.first_name }}:</strong>
+              <span class="msg-text">{{ msg.content }}</span> <br /><small
+                class="text-muted"
                 >{{ msg.date.strftime("%H:%M") }}</small
               >
               {% if msg.reactions %}
@@ -289,6 +309,23 @@
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
           "
         ></div>
+        <div
+          id="reply-bar"
+          class="px-3 py-2 small bg-white border rounded d-none position-absolute"
+          style="
+            bottom: 52px;
+            right: 14px;
+            z-index: 10;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+          "
+        >
+          <span id="reply-text"></span>
+          <button
+            type="button"
+            id="reply-cancel"
+            class="btn-close btn-close-sm ms-2"
+          ></button>
+        </div>
         <form
           class="input-group rounded-0 rounded-bottom overflow-hidden"
           id="chat-form"
@@ -538,6 +575,7 @@
   const room = "{{ room }}";
   const activeFriendName = "{{ active_friend.first_name if active_friend else active_group.name}}";
   const currentUserId = {{ current_user.id }};
+  let replyTo = null;
 
   const messagesDiv = document.getElementById("messages");
   var lastDay = "{{ messages[-1].date.strftime('%Y-%m-%d') if messages else '' }}"
@@ -571,6 +609,17 @@
       });
       picker.appendChild(b);
     });
+    const replyBtn = document.createElement("button");
+    replyBtn.type = "button";
+    replyBtn.className = "btn btn-sm p-0 border-0";
+    replyBtn.textContent = "↩";
+    replyBtn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      const textEl = bubble.querySelector(".msg-text");
+      startReply(parseInt(bubble.id.slice(4)), textEl ? textEl.textContent : "");
+      picker.remove();
+    });
+    picker.appendChild(replyBtn);
     bubble.appendChild(picker);
   });
 
@@ -604,7 +653,8 @@
     messageInput = document.getElementById("message-input");
     text = messageInput.value.trim();
     if (text !== "") {
-      socketio.emit("message", { room: room, message: text });
+      socketio.emit("message", { room: room, message: text , reply_to: replyTo });
+      cancelReply();
       messageInput.value = "";
     }
   });
@@ -652,6 +702,17 @@
             </div>
       `;
       wrapper.querySelector(".msg-text").textContent = data.message;
+      if (data.reply_to_id) {
+        const bubble = wrapper.firstElementChild;
+        const quote = document.createElement("div");
+        if (data.sender_id === currentUserId) {
+          quote.className = "small text-white-50 border-start ps-2 mb-1";
+        } else {
+          quote.className = "small text-muted border-start ps-2 mb-1";
+        }
+        quote.textContent = data.reply_name + ": " + data.reply_text;
+        bubble.append(quote);
+      }
     } else {
       wrapper.className = "mb-2 d-flex justify-content-start";
       wrapper.innerHTML = `
@@ -667,6 +728,17 @@
       `;
       wrapper.querySelector(".sender-name").textContent = data.sender;
       wrapper.querySelector(".msg-text").textContent = data.message;
+      if (data.reply_to_id) {
+        const bubble = wrapper.firstElementChild;
+        const quote = document.createElement("div");
+        if (data.sender_id === currentUserId) {
+          quote.className = "small text-white-50 border-start ps-2 mb-1";
+        } else {
+          quote.className = "small text-muted border-start ps-2 mb-1";
+        }
+        quote.textContent = data.reply_name + ": " + data.reply_text;
+        bubble.append(quote);
+      }
     }
     messagesDiv.appendChild(wrapper);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
@@ -693,5 +765,17 @@
       }
     }
   });
+  function startReply(id, text) {
+    replyTo = id;
+    document.getElementById("reply-text").textContent = text;
+    document.getElementById("reply-bar").classList.remove("d-none");
+    document.getElementById("message-inpu").focus();
+  }
+
+  function cancelReply() {
+    replyTo = null;
+    document.getElementById("reply-bar").classList.add("d-none");
+  }
+  document.getElementById("reply-cancel").addEventListener("click", cancelReply);
 </script>
 {% endif %} {% endblock %}

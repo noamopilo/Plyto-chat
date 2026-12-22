@@ -28,6 +28,8 @@ class Message(db.Model):
     sender_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     sender = db.relationship("User")
     reactions = db.relationship("Reaction", backref="message", lazy=True)
+    reply_to_id = db.Column(db.Integer, db.ForeignKey("message.id"), nullable=True)
+    reply_to = db.relationship("Message", remote_side=[id])
     
     
 class Friendship(db.Model):

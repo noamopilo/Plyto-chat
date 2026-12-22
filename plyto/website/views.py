@@ -207,10 +207,17 @@ def message(data):
     room = data["room"]
     text = data["message"]
     
-    msg = Message(sender_id=current_user.id, room=room, content=text)
+    reply_to = data.get("reply_to")
+    original = None
+    if reply_to is not None:
+        original = Message.query.get(reply_to)
+        if not original or original.room != room:
+            original = None
+            
+    msg = Message(sender_id=current_user.id, room=room, content=text, reply_to_id=original.id if original else None)
     db.session.add(msg)
     db.session.commit()
-    emit("receive_message", {"message": text, "sender": current_user.first_name, "sender_id": current_user.id, "time": datetime.now().strftime("%H:%M"), "day": datetime.now().strftime("%Y-%m-%d"), "daylabel": day_label_filter(datetime.now()), "id": msg.id}, to=room)
+    emit("receive_message", {"message": text, "sender": current_user.first_name, "sender_id": current_user.id, "time": datetime.now().strftime("%H:%M"), "day": datetime.now().strftime("%Y-%m-%d"), "daylabel": day_label_filter(datetime.now()), "id": msg.id, "reply_to_id": original.id if original else None, "reply_name": original.sender.first_name if original else None, "reply_text": original.content if original else None}, to=room)
     
     parts = room.split("_")
     if room.startswith("room_group_"):
