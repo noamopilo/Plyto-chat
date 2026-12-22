@@ -40,3 +40,7 @@ html::-webkit-scrollbar {
 [data-bs-theme="dark"] .text-muted {
   color: var(--bs-secondary-color) !important;
 }
+
+[data-bs-theme="dark"] .alert {
+  color: #ffffff !important;
+}

@@ -115,6 +115,26 @@ def add_friend():
     
     return render_template("add_friend.html", user=current_user)
 
+@views.route("/add-friend-by-id/<int:user_id>", methods=["POST"])
+@login_required
+def add_friend_by_id(user_id):
+    target_user = User.query.get_or_404(user_id)
+    if target_user.id == current_user.id:
+        flash("You can't add yourself!", category="error")
+    elif target_user.is_ai:
+        flash("You can't add an AI!", category="error")
+    else:
+        existing = Friendship.query.filter(or_(and_(Friendship.sender_id == current_user.id, Friendship.receiver_id == target_user.id), and_(Friendship.sender_id == target_user.id, Friendship.receiver_id == current_user.id))).first()
+        if existing:
+            flash("Already friends or request pending!", category="error")
+        else:
+            new_request = Friendship(sender_id=current_user.id, receiver_id=target_user.id)
+            db.session.add(new_request)
+            db.session.commit()
+            socketio.emit("new_request", {"req_id": new_request.id, "sender_name": current_user.first_name}, to=f"user_{target_user.id}")
+            flash(f"Friend request sent to {target_user.first_name}!", category="success")
+    return redirect(url_for("views.group_chat", group_id=int(request.form.get("group_id"))))
+
 @views.route("/accept-friend/<int:request_id>", methods=["POST"])
 @login_required
 def accept_friend(request_id):
