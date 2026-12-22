@@ -58,3 +58,6 @@ def create_database(app):
                 db.session.add(ai_user)
                 db.session.commit()
         print('Created Database!')
+    else:
+        with app.app_context():
+            db.create_all()

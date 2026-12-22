@@ -220,6 +220,17 @@
                 class="text-white-50"
                 >{{ msg.date.strftime("%H:%M") }}</small
               >
+              {% if msg.reactions %}
+              <div class="msg-reactions">
+                {% for r in msg.reactions %}
+                <small
+                  class="badge bg-secondary me-1"
+                  title="{{ r.user.first_name }}"
+                  >{{ r.emoji }}</small
+                >
+                {% endfor %}
+              </div>
+              {% endif %}
               <button
                 type="button"
                 class="btn-close btn-close-white ms-2"
@@ -240,6 +251,17 @@
               <br /><small class="text-muted"
                 >{{ msg.date.strftime("%H:%M") }}</small
               >
+              {% if msg.reactions %}
+              <div class="msg-reactions">
+                {% for r in msg.reactions %}
+                <small
+                  class="badge bg-secondary me-1"
+                  title="{{ r.user.first_name }}"
+                  >{{ r.emoji }}</small
+                >
+                {% endfor %}
+              </div>
+              {% endif %}
             </div>
           </div>
           {% endif %} {% set ns.prev = msg.date.date() %} {% endfor %}
@@ -464,6 +486,52 @@
     if (btn) {
       socketio.emit("delete_message", { room: room, id: parseInt(btn.dataset.msgId) });
     }
+  });
+
+  messagesDiv.addEventListener("click", function (e) {
+    if (e.target.closest("[data-msg-id]")) return;
+    const bubble = e.target.closest("[is^='msg-']");
+    if (!bubble) return;
+    const oldPicker = bubble.querySelector(".react-picker");
+    if (oldPicker) {
+      oldPicker.remove;
+      return;
+    }
+    const picker = document.createElement("div");
+    picker.className = "react-picker";
+    ["😂", "😭", "💖", "👍"].forEach(function (em) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-sm p-0 border-0";
+      b.textContent = em;
+      b.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        socketio.emit("react", { msg_id: parseInt(bubble.id.slice(4)), room: room, emoji: em });
+        picker.remove();
+      });
+      picker.appendChild(b);
+    });
+    bubble.appendChild(picker);
+  });
+
+  socketio.on("message_reactions", function (data) {
+    const bubble = document.getElementById("msg-" + data.msg_id);
+    if (!bubble) return;
+    let row = bubble.querySelector(".msg-reactions");
+    if (!row) {
+      row = document.createElement("div");
+      row.className = "msg-reactions";
+      bubble.appendChild(row);
+    }
+    row.innerHTML = "";
+    data.reactions.forEach(function (r) {
+      const s = document.createElement("span");
+      s.className = "badge bg-secondary me-1";
+      s.title = r.user_name;
+      s.textContent = r.emoji;
+      row.appendChild(s);
+    });
+    if (!data.reactions.length) row.remove();
   });
 
   messagesDiv.scrollTop = messagesDiv.scrollHeight;

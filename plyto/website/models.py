@@ -27,6 +27,7 @@ class Message(db.Model):
     date = db.Column(db.DateTime(timezone=True), default=datetime.now)
     sender_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     sender = db.relationship("User")
+    reactions = db.relationship("Reaction", backref="message", lazy=True)
     
     
 class Friendship(db.Model):
@@ -48,3 +49,10 @@ class GroupMember(db.Model):
     group_id = db.Column(db.Integer, db.ForeignKey("group.id"), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     user = db.relationship("User", backref="group_memberships")
+    
+class Reaction(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    message_id = db.Column(db.Integer, db.ForeignKey("message.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"),nullable=False)
+    emoji = db.Column(db.String(8), nullable=False)
+    user = db.relationship("User")

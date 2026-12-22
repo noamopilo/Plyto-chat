@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, flash, redirect, url_for
 from flask_login import login_required, current_user
-from .models import User, Message, Friendship, ApiKey, Group, GroupMember
+from .models import User, Message, Friendship, ApiKey, Group, GroupMember, Reaction
 from . import db, socketio
 from flask_socketio import join_room, emit
 from sqlalchemy import or_, and_
@@ -392,3 +392,20 @@ def add_to_group(group_id):
         socketio.emit("added_to_group", {"group_id": group_id, "group_name": group.name}, to=f"user_{friend.id}")
         flash(f"{friend.first_name} added to the group!", category="success")
     return redirect(url_for("views.group_chat", group_id=group_id))
+
+@socketio.on("react")
+def react(data):
+    msg = Message.query.get(data["msg_id"])
+    if not msg or msg.room != data["room"]:
+        return
+    emoji = data["emoji"]
+    existing = Reaction.query.filter_by(message_id=msg.id, user_id=current_user.id).first()
+    if existing and existing.emoji == emoji:
+        db.session.delete(existing)
+    elif existing:
+        existing.emoji = emoji
+    else:
+        db.session.add(Reaction(message_id=msg.id, user_id=current_user.id, emoji=emoji))
+    db.session.commit()
+    reactions = [{"emoji": r.emoji, "user_id": r.user_id, "user_name": r.first_name} for r in msg.reactions]
+    emit("message_reactions", {"msg_id": msg.id, "reactions": reactions}, to=msg.room)
