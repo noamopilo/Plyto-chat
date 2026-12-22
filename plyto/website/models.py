@@ -17,7 +17,7 @@ class User(db.Model, UserMixin):
     email = db.Column(db.String(150), unique=True)
     password = db.Column(db.String(150))
     first_name = db.Column(db.String(150))
-    unique_code = db.Column(db.String(10), unique=True)
+    unique_code = db.Column(db.String(20), unique=True)
     is_ai = db.Column(db.Boolean, default=False)
     
 class Message(db.Model):
