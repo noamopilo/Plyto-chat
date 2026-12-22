@@ -3,7 +3,9 @@ from flask_sqlalchemy import SQLAlchemy
 from os import path
 from flask_login import LoginManager
 from flask_socketio import SocketIO
-
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
 
 
@@ -13,8 +15,14 @@ socketio = SocketIO()
 
 def create_app():
     app = Flask(__name__)
-    app.config["SECRET_KEY"] = "sfsqfdsfsd"
-    app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{DB_NAME}"
+    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "sfsqfdsfsd") 
+    database_url = os.environ.get("DATABASE_URL")
+    if database_url:
+        if database_url.startswith("postgres://"):
+            database_url = database_url.replace("postgres://", "postgresql://", 1)
+        app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+    else:
+        app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + DB_NAME
     db.init_app(app)
     
     socketio.init_app(app)
@@ -25,7 +33,7 @@ def create_app():
     app.register_blueprint(views, url_prefix="/")
     app.register_blueprint(auth, url_prefix="/")
     
-    from .models import User, Message, Friendship, ApiKey
+    from .models import User
     
     create_database(app)
     
