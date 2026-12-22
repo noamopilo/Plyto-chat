@@ -69,3 +69,36 @@ html::-webkit-scrollbar {
 .online-dot.online {
   background: #198754;
 }
+
+.reply-btn {
+  position: absolute;
+  border: none;
+  background: transparent;
+  font-size: 0.9em;
+  line-height: 1;
+  opacity: 0.5;
+}
+
+.reply-btn:hover {
+  opacity: 1;
+}
+
+.msg-mine > .reply-btn {
+  right: -36px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.msg-theirs > .reply-btn {
+  left: -36px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+[id^="msg-"] {
+  padding-top: 1rem !important;
+}
+
+#messages {
+  padding-left: 44px;
+  padding-right: 44px;
+}

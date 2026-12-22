@@ -224,7 +224,7 @@
           {% endif %} {% if msg.sender_id == current_user.id %}
           <div class="mb-2 d-flex justify-content-end">
             <div
-              class="p-2 bg-dark text-white rounded border"
+              class="p-2 bg-dark text-white rounded border position-relative msg-mine"
               style="max-width: 85%"
               id="msg-{{ msg.id }}"
               data-day="{{ msg.date.strftime('%Y-%m-%d') }}"
@@ -260,12 +260,20 @@
                 {% endfor %}
               </div>
               {% endif %}
+              <button
+                type="button"
+                class="reply-btn"
+                data-reply-id="{{ msg.id }}"
+                title="Reply"
+              >
+                ↩
+              </button>
             </div>
           </div>
           {% else %}
           <div class="mb-2 d-flex justify-content-start">
             <div
-              class="p-2 bg-white text-dark rounded border"
+              class="p-2 bg-white text-dark rounded border position-relative msg-theirs"
               style="max-width: 85%"
               id="msg-{{ msg.id }}"
               data-day="{{ msg.date.strftime('%Y-%m-%d') }}"
@@ -295,6 +303,14 @@
                 {% endfor %}
               </div>
               {% endif %}
+              <button
+                type="button"
+                class="reply-btn"
+                data-reply-id="{{ msg.id }}"
+                title="Reply"
+              >
+                ↩
+              </button>
             </div>
           </div>
           {% endif %} {% set ns.prev = msg.date.date() %} {% endfor %}
@@ -583,6 +599,13 @@
     const btn = e.target.closest("[data-msg-id]");
     if (btn) {
       socketio.emit("delete_message", { room: room, id: parseInt(btn.dataset.msgId) });
+      return;
+    }
+    const rbtn = e.target.closest("[data-reply-id]");
+    if (rbtn) {
+      const bubble = rbtn.closest("[id^='msg-']");
+      const textEl = bubble.querySelector(".msg-text");
+      startReply(parseInt(rbtn.dataset.replyId), textEl ? textEl.textContent : "");
     }
   });
 
@@ -609,17 +632,6 @@
       });
       picker.appendChild(b);
     });
-    const replyBtn = document.createElement("button");
-    replyBtn.type = "button";
-    replyBtn.className = "btn btn-sm p-0 border-0";
-    replyBtn.textContent = "↩";
-    replyBtn.addEventListener("click", function (ev) {
-      ev.stopPropagation();
-      const textEl = bubble.querySelector(".msg-text");
-      startReply(parseInt(bubble.id.slice(4)), textEl ? textEl.textContent : "");
-      picker.remove();
-    });
-    picker.appendChild(replyBtn);
     bubble.appendChild(picker);
   });
 
@@ -691,7 +703,7 @@
       wrapper.className = "mb-2 d-flex justify-content-end";
       wrapper.innerHTML = `
       <div
-              class="p-2 bg-dark text-white rounded border"
+              class="p-2 bg-dark text-white rounded border position-relative msg-mine"
               style="max-width: 85%"
               data-day="${data.day}"
               id="msg-${data.id}"
@@ -699,6 +711,7 @@
               <strong>You:</strong> <span class="msg-text"></span>
               <br><small class="text-white-50">${data.time}</small>
               <button type="button" class="btn-close btn-close-white ms-2" style="font-size: 0.65em" data-msg-id="${data.id}"></button>
+              <button type="button" class="reply-btn" data-reply-id="${data.id}" title="Reply">↩</button>
             </div>
       `;
       wrapper.querySelector(".msg-text").textContent = data.message;
@@ -711,19 +724,20 @@
           quote.className = "small text-muted border-start ps-2 mb-1";
         }
         quote.textContent = data.reply_name + ": " + data.reply_text;
-        bubble.append(quote);
+        bubble.prepend(quote);
       }
     } else {
       wrapper.className = "mb-2 d-flex justify-content-start";
       wrapper.innerHTML = `
        <div
-              class="p-2 text-dark bg-white rounded border"
+              class="p-2 text-dark bg-white rounded border position-relative msg-theirs"
               style="max-width: 85%"
               data-day="${data.day}"
               id="msg-${data.id}"
             >
               <strong><span class="sender-name"></span>:</strong> <span class="msg-text"></span>
               <br><small class="text-muted">${data.time}</small>
+              <button type="button" class="reply-btn" data-reply-id="${data.id}" title="Reply">↩</button>
             </div>
       `;
       wrapper.querySelector(".sender-name").textContent = data.sender;
@@ -737,7 +751,7 @@
           quote.className = "small text-muted border-start ps-2 mb-1";
         }
         quote.textContent = data.reply_name + ": " + data.reply_text;
-        bubble.append(quote);
+        bubble.prepend(quote);
       }
     }
     messagesDiv.appendChild(wrapper);
@@ -769,7 +783,7 @@
     replyTo = id;
     document.getElementById("reply-text").textContent = text;
     document.getElementById("reply-bar").classList.remove("d-none");
-    document.getElementById("message-inpu").focus();
+    document.getElementById("message-input").focus();
   }
 
   function cancelReply() {
