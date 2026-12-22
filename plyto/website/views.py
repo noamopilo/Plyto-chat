@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, flash, redirect, url_for
 from flask_login import login_required, current_user
-from .models import User, Message, Friendship, ApiKey
+from .models import User, Message, Friendship, ApiKey, Group, GroupMember
 from . import db, socketio
 from flask_socketio import join_room, emit
 from sqlalchemy import or_, and_
@@ -295,3 +295,24 @@ def update_profile():
         db.session.commit()
         flash("Profile updated!", category="success")
     return redirect(url_for("views.settings"))
+
+@views.route("/create-group", methods=["GET", "POST"])
+@login_required
+def create_group():
+    friends = get_friends(current_user.id)
+    if request.method == "POST":
+        name = request.form.get("name")
+        if not name:
+            flash("Give your group a name!", category="error")
+        else:
+            new_group = Group(name=name, creator_id=current_user.id)
+            db.session.add(new_group)
+            db.session.commit()
+            me = GroupMember(group_id=new_group.id, user_id=current_user.id)
+            db.session.add(me)
+            for friend_id in request.form.getlist("members"):
+                member = GroupMember(group_id=new_group.id, user_id=int(friend_id))
+                db.session.add(member)
+            db.session.commit()
+            return redirect(url_for("views.group_chat", group_id=new_group.id))
+    return render_template("create_group.html", user=current_user, friends=friends)

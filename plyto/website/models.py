@@ -36,3 +36,15 @@ class Friendship(db.Model):
     status = db.Column(db.String(20), default="pending")
     sender = db.relationship("User", foreign_keys=[sender_id])
     receiver = db.relationship("User", foreign_keys=[receiver_id])
+
+class Group(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(20), nullable=False)
+    creator_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
+    members = db.relationship("GroupMember", backref="group", lazy=True)
+
+class GroupMember(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    group_id = db.Column(db.Integer, db.ForeignKey("group.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    user = db.relationship("User", backref="group_memberships")

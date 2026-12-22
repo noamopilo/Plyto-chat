@@ -30,6 +30,7 @@
             <div class="dropdown-menu">
               <a class="dropdown-item" href="/add-friend">Add a friend</a>
               <a class="dropdown-item" href="/ai-chat">Chat with AI</a>
+              <a class="dropdown-item" href="/create-group">Create a group</a>
             </div>
           </div>
         </div>
@@ -345,11 +346,12 @@
               data-day="${data.day}"
               id="msg-${data.id}"
             >
-              <strong>You:</strong> ${data.message}
+              <strong>You:</strong> <span class="msg-text"></span>
               <br><small class="text-white-50">${data.time}</small>
               <button type="button" class="btn-close btn-close-white ms-2" style="font-size: 0.65em" data-msg-id="${data.id}"></button>
             </div>
       `;
+      wrapper.querySelector(".msg-text").textContent = data.message;
     } else {
       wrapper.className = "mb-2 d-flex justify-content-start";
       wrapper.innerHTML = `
@@ -359,10 +361,12 @@
               data-day="${data.day}"
               id="msg-${data.id}"
             >
-              <strong>${data.sender}:</strong> ${data.message}
+              <strong><span class="sender-name"></span>:</strong> <span class="msg-text"></span>
               <br><small class="text-muted">${data.time}</small>
             </div>
       `;
+      wrapper.querySelector(".sender-name").textContent = data.sender;
+      wrapper.querySelector(".msg-text").textContent = data.message;
     }
     messagesDiv.appendChild(wrapper);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
