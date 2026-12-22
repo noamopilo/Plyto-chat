@@ -28,6 +28,9 @@ def get_room_name(user1_id, user2_id):
 def get_pending_requests(user_id):
     return Friendship.query.filter_by(receiver_id=user_id, status="pending").all()
 
+def get_groups(user_id):
+    return Group.query.join(GroupMember).filter(GroupMember.user_id == user_id).all()
+
 def get_friends(user_id):
     friendships = Friendship.query.filter( Friendship.status == "accepted", or_(Friendship.sender_id == user_id, Friendship.receiver_id == user_id)).all()
     
@@ -60,7 +63,7 @@ def ask_ai(url, api_key, model, messages):
 def home():
     friends = get_friends(current_user.id)
     pending_requests = get_pending_requests(current_user.id)
-    return render_template("home.html", user=current_user, active_friend=None, messages=[], friends=friends, pending_requests=pending_requests)
+    return render_template("home.html", user=current_user, active_friend=None, messages=[], friends=friends, pending_requests=pending_requests, groups=get_groups(current_user.id))
 
 @views.route("/chat/<int:friend_id>")
 @login_required
@@ -75,7 +78,7 @@ def chat(friend_id):
     
     room = get_room_name(current_user.id, friend.id)
     messages = Message.query.filter_by(room=room).order_by(Message.date.asc()).all()
-    return render_template("home.html", user=current_user, active_friend=friend, messages=messages, room=room, friends=friends, pending_requests=pending_requests)
+    return render_template("home.html", user=current_user, active_friend=friend, messages=messages, room=room, friends=friends, pending_requests=pending_requests, groups=get_groups(current_user.id))
 
 @views.route("/add-friend", methods=["GET", "POST"])
 @login_required
@@ -162,6 +165,12 @@ def message(data):
     emit("receive_message", {"message": text, "sender": current_user.first_name, "sender_id": current_user.id, "time": datetime.now().strftime("%H:%M"), "day": datetime.now().strftime("%Y-%m-%d"), "daylabel": day_label_filter(datetime.now()), "id": msg.id}, to=room)
     
     parts = room.split("_")
+    if room.startswith("room_group_"):
+        group_id = int(room.split("_")[2])
+        for member in GroupMember.query.filter_by(group_id=group_id).all():
+            if member.user_id != current_user.id:
+                socketio.emit("unread_message", {"group_id": group_id, "sender_name": current_user.first_name}, to=f"user_{member.user_id}")
+        return
     other_id = int(parts[1]) if int(parts[2]) == current_user.id else int(parts[2])
     other_user = User.query.get(other_id)
     
@@ -316,3 +325,50 @@ def create_group():
             db.session.commit()
             return redirect(url_for("views.group_chat", group_id=new_group.id))
     return render_template("create_group.html", user=current_user, friends=friends)
+
+@views.route("/group/<int:group_id>")
+@login_required
+def group_chat(group_id):
+    group = Group.query.get_or_404(group_id)
+    member_ids = [m.user_id for m in group.members]
+    if current_user.id not in member_ids:
+        flash("Your'e not in this group.", category="error")
+        return redirect(url_for("views.home"))
+    room = f"room_group_{group_id}"
+    messages = Message.query.filter_by(room=room).order_by(Message.date.asc()).all()
+    addable_friends = [f for f in get_friends(current_user.id) if f.id not in member_ids]
+    return render_template("home.html", user=current_user, active_group=group, messages=messages, room=room, friends=get_friends(current_user.id), groups=get_groups(current_user.id), pending_requests=get_pending_requests(current_user.id), addable_friends=addable_friends)
+
+@views.route("/leave-group/<int:group_id>", methods=["POST"])
+@login_required
+def leave_group(group_id):
+    group = Group.query.get_or_404(group_id)
+    GroupMember.query.filter_by(group_id=group_id, user_id=current_user.id).delete()
+    db.session.commit()
+    if not GroupMember.query.filter_by(group_id=group_id).first():
+        Message.query.filter_by(room=f"room_group_{group_id}").delete()
+        db.session.delete(group)
+        db.session.commit()
+    return redirect(url_for("views.home"))
+
+@views.route("/add-to-group/<int:group_id>", methods=["POST"])
+@login_required
+def add_to_group(group_id):
+    group = Group.query.get_or_404(group_id)
+    member_ids = [m.user_id for m in group.members]
+    if current_user.id not in member_ids:
+        flash("Your'e not in this group.", category="error")
+        return redirect(url_for("views.home"))
+    friend = User.query.get(int(request.form.get("member_id")))
+    if not friend:
+        flash("This user doesn't exist.", category="error")
+    elif friend.id in member_ids:
+        flash("User already in the group.", category="error")
+    elif friend not in get_friends(current_user.id):
+        flash("You can only add you own friends.", category="error")
+    else:
+        db.session.add(GroupMember(group_id=group_id, user_id=friend.id))
+        db.session.commit()
+        socketio.emit("added_to_group", {"group_id": group_id, "group_name": group.name}, to=f"user_{friend.id}")
+        flash(f"{friend.first_name} added to the group!", category="success")
+    return redirect(url_for("views.group_chat", group_id=group_id))

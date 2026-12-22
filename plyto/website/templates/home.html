@@ -99,15 +99,76 @@
           <div class="p-3 text-muted text-center" id="no-chat-msg">
             You don't have any chats yet
           </div>
+          {% endfor %} {% for group in groups %}
+          <div
+            class="list-group-item {% if active_group and active_group.id == group.id %}active{% endif %} d-flex justify-content-between align-items-center"
+            id="group-item-{{ group.id }}"
+          >
+            <a
+              href="/group/{{ group.id }}"
+              class="text-decoration-none {% if active_group and active_group.id == group.id %}text-white{% else %}text-body{% endif %}"
+            >
+              <strong>{{ group.name }}</strong>
+              <br /><small class="text-muted">Group chat</small></a
+            >
+            <div class="dropdown">
+              <button
+                type="button"
+                class="btn btn-sm btn-link {% if active_group and active_group.id == group.id %}text-white{% else %}text-body{% endif %}"
+                data-bs-toggle="dropdown"
+              >
+                <i class="fa fa-ellipsis-v"></i>
+              </button>
+              <div class="dropdown-menu dropdown-menu-end">
+                <form action="/leave-group/{{ group.id }}" method="post">
+                  <button type="submit" class="dropdown-item text-danger">
+                    Leave group
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
           {% endfor %}
         </div>
       </div>
     </div>
     <div class="col-md-8 mb-3">
-      {% if active_friend %}
+      {% if active_friend or active_group %}
       <div class="card">
-        <div class="card-header bg-primary text-white">
-          <h5 class="mb-0">Chat with {{ active_friend.first_name }}</h5>
+        <div
+          class="card-header bg-primary text-white d-flex justify-content-between align-items-center"
+        >
+          <h5 class="mb-0">
+            {% if active_group %}{{ active_group.name }}{% else %}Chat with {{
+            active_friend.first_name }}{% endif %}
+          </h5>
+          <div class="dropdown">
+            <button
+              class="btn btn-sm btn-light dropdown-toggle"
+              type="button"
+              data-bs-toggle="dropdown"
+            >
+              + Add members
+            </button>
+            <div class="dropdown-menu">
+              {% for friend in addable_friends %}
+              <form action="/add-to-group/{{ active_group.id }}" method="post">
+                <button
+                  type="submit"
+                  class="dropdown-item"
+                  name="member_id"
+                  value="{{ friend.id }}"
+                >
+                  {{ friend.first_name }}
+                </button>
+              </form>
+              {% else %}
+              <span class="dropdown-item text-muted"
+                >All your friends are in</span
+              >
+              {% endfor %}
+            </div>
+          </div>
         </div>
         <div
           class="card-body bg-light"
@@ -121,7 +182,9 @@
           >
             <div class="text-center">
               <p class="mb-0">
-                No messages yet. Say hi to {{ active_friend.first_name }}!
+                {% if active_group %}No messages yet. Say hi in {{
+                active_group.name }}!{% else %}No messages yet. Say hi to {{
+                active_friend.first_name }}!{% endif %}
               </p>
             </div>
           </div>
@@ -199,6 +262,26 @@
 <script>
   var socketio = io();
   socketio.on("unread_message", function (data) {
+    if (data.group_id) {
+      if (window.location.pathname === "/group/" + data.group_id) return;
+      const item = document.getElementById("group-item-" + data.group_id);
+      if (!item) return;
+      const link = item.querySelector("a");
+      let badge = document.getElementById(
+        "unread-badge-group-" + data.group_id,
+      );
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.id = "unread-badge-group-" + data.group_id;
+        badge.className = "badge rounded-pill bg-danger ms-2";
+        badge.textContent = "1";
+        link.appendChild(badge);
+      } else {
+        badge.textContent = parseInt(badge.textContent) + 1;
+      }
+      return;
+    }
+
     if (window.location.pathname === "/chat/" + data.friend_id) return;
     const item = document.getElementById("friend-item-" + data.friend_id);
     if (!item) return;
@@ -238,6 +321,20 @@
     `;
     chatList.prepend(div);
   });
+
+  socketio.on("added_to_group", function (data) {
+    const chatList = document.getElementById("chat-list");
+    const div = document.createElement("div");
+    div.className = "list-group-item";
+    div.id = "group-item-" + data.group_id;
+    div.innerHTML = `
+    <a href="/group/${data.group_id}" class="text-decoration-none text-body">
+      <strong></strong><br><small class="text-muted">Group chat</small></a>
+    `;
+    div.querySelector("strong").textContent = data.group_name;
+    chatList.appendChild(div);
+  });
+
   function showDangerAlert(text) {
     const alertDiv = document.createElement("div");
     alertDiv.className = "alert alert-danger alert-dismissible fade show";
@@ -296,10 +393,10 @@
     }
   });
 </script>
-{% if active_friend %}
+{% if active_friend or active_group %}
 <script>
   const room = "{{ room }}";
-  const activeFriendName = "{{ active_friend.first_name }}";
+  const activeFriendName = "{{ active_friend.first_name if active_friend else active_group.name}}";
   const currentUserId = {{ current_user.id }};
 
   const messagesDiv = document.getElementById("messages");
@@ -383,9 +480,9 @@
       if (!messagesDiv.querySelector("[id^='msg-']")) {
         messagesDiv.insertAdjacentHTML(
           "beforeend", `
-          <div class="h-100 d-flex align-items-center justify-content-center text-muted" id="no-messages-msg">
+          <div class="h-100 d-flex align-items-center justify-content-center text-muted" id="no-msgs-msg">
             <div class="text-center">
-              <p class="mb-0">No messages yet. Say hi to ${activeFriendName}!</p>
+              <p class="mb-0">No messages yet. Say hi {% if active_group %}in{% else %}to{% endif %} ${activeFriendName}!</p>
             </div>
           </div>
           `
