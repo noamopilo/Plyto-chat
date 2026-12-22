@@ -407,5 +407,5 @@ def react(data):
     else:
         db.session.add(Reaction(message_id=msg.id, user_id=current_user.id, emoji=emoji))
     db.session.commit()
-    reactions = [{"emoji": r.emoji, "user_id": r.user_id, "user_name": r.first_name} for r in msg.reactions]
+    reactions = [{"emoji": r.emoji, "user_id": r.user_id, "user_name": r.user.first_name} for r in msg.reactions]
     emit("message_reactions", {"msg_id": msg.id, "reactions": reactions}, to=msg.room)

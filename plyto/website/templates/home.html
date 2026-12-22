@@ -220,6 +220,12 @@
                 class="text-white-50"
                 >{{ msg.date.strftime("%H:%M") }}</small
               >
+              <button
+                type="button"
+                class="btn-close btn-close-white ms-2"
+                style="font-size: 0.65em"
+                data-msg-id="{{ msg.id }}"
+              ></button>
               {% if msg.reactions %}
               <div class="msg-reactions">
                 {% for r in msg.reactions %}
@@ -231,12 +237,6 @@
                 {% endfor %}
               </div>
               {% endif %}
-              <button
-                type="button"
-                class="btn-close btn-close-white ms-2"
-                style="font-size: 0.65em"
-                data-msg-id="{{ msg.id }}"
-              ></button>
             </div>
           </div>
           {% else %}
@@ -490,11 +490,11 @@
 
   messagesDiv.addEventListener("click", function (e) {
     if (e.target.closest("[data-msg-id]")) return;
-    const bubble = e.target.closest("[is^='msg-']");
+    const bubble = e.target.closest("[id^='msg-']");
     if (!bubble) return;
     const oldPicker = bubble.querySelector(".react-picker");
     if (oldPicker) {
-      oldPicker.remove;
+      oldPicker.remove();
       return;
     }
     const picker = document.createElement("div");
