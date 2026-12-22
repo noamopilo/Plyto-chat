@@ -56,3 +56,16 @@ html::-webkit-scrollbar {
   gap: 6px;
   margin-top: 4px;
 }
+
+.online-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #adb5bd;
+  display: inline-block;
+  margin-left: 6px;
+}
+
+.online-dot.online {
+  background: #198754;
+}

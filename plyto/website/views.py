@@ -9,6 +9,7 @@ import urllib.request
 from datetime import datetime, timedelta
 
 views = Blueprint("views", __name__)
+ONLINE_SESSIONS = {}
 
 @views.app_template_filter("daylabel")
 def day_label_filter(value):
@@ -24,6 +25,9 @@ def day_label_filter(value):
 def get_room_name(user1_id, user2_id):
     ids = sorted([user1_id, user2_id])
     return f"room_{ids[0]}_{ids[1]}"
+
+def get_friend_ids(user_id):
+    return [f.receiver_id if f.sender_id == user_id else f.sender_id for f in Friendship.query.filter(Friendship.status == "accepted", or_(Friendship.sender_id == user_id, Friendship.receiver_id == user_id)).all()]
 
 def get_pending_requests(user_id):
     return Friendship.query.filter_by(receiver_id=user_id, status="pending").all()
@@ -173,6 +177,30 @@ def remove_friend(friend_id):
 def handle_join(data):
     room = data["room"]
     join_room(room)
+    
+@socketio.on("connect")
+def on_connect():
+    if not current_user.is_authenticated:
+        return
+    uid = current_user.id
+    was_online = uid in ONLINE_SESSIONS.values()
+    ONLINE_SESSIONS[request.sid] = uid
+    if not was_online:
+        for fid in get_friend_ids(uid):
+            socketio.emit("user_status", {"user_id": uid, "online": True}, to=f"user_{fid}")
+    emit("friends_online", {"user_ids": [fid for fid in get_friend_ids(uid) if fid in ONLINE_SESSIONS.values()]})
+
+@socketio.on("disconnect")
+def on_disconnect():
+    uid = ONLINE_SESSIONS.pop(request.sid, None)
+    if uid is None or uid in ONLINE_SESSIONS.values():
+        return
+    for fid in get_friend_ids(uid):
+        socketio.emit("user_status", {"user_id": uid, "online": False}, to=f"user_{fid}")
+
+@socketio.on("typing")
+def typing(data):
+    emit("user_typing", {"name": current_user.first_name}, to=data["room"], include_self=False)
     
 @socketio.on("message")
 def message(data):

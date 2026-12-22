@@ -14,7 +14,7 @@
 
   <div class="row">
     <div class="col-md-4 collapse d-md-block mb-3" id="chatSidebar">
-      <div class="card">
+      <div class="card position-relative">
         <div
           class="card-header bg-dark text-white d-flex justify-content-between align-items-center"
         >
@@ -71,7 +71,12 @@
               href="/chat/{{ friend.id }}"
               class="text-decoration-none flex-grow-1 {% if active_friend and active_friend.id == friend.id %}text-white{% else %}text-body{% endif %}"
             >
-              <strong>{{ friend.first_name }}</strong>
+              <strong
+                >{{ friend.first_name }}<span
+                  class="online-dot"
+                  id="online-dot-{{ friend.id }}"
+                ></span
+              ></strong>
               <br /><small
                 class="{% if active_friend and active_friend.id == friend.id %}text-light{% else %}text-muted{% endif %}"
                 >Click to chat</small
@@ -266,6 +271,16 @@
           </div>
           {% endif %} {% set ns.prev = msg.date.date() %} {% endfor %}
         </div>
+        <div
+          id="typing-indicator"
+          class="px-3 py-2 small bg-white border rounded-pill d-none position-absolute"
+          style="
+            bottom: 52px;
+            left: 14px;
+            z-index: 10;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+          "
+        ></div>
         <form
           class="input-group rounded-0 rounded-bottom overflow-hidden"
           id="chat-form"
@@ -472,6 +487,21 @@
       showDangerAlert(msg);
     }
   });
+
+  function setOnline(uid, online) {
+    const dot = document.getElementById("online-dot-" + uid);
+    if (dot) dot.classList.toggle("online", online);
+  }
+
+  socketio.on("user_status", function (data) {
+    setOnline(data.user_id, data.online);
+  });
+
+  socketio.on("friends_online", function (data) {
+    data.user_ids.forEach(function (uid) {
+      setOnline(uid, true);
+    });
+  });
 </script>
 {% if active_friend or active_group %}
 <script>
@@ -548,6 +578,23 @@
       messageInput.value = "";
     }
   });
+
+  let typingTimer = null;
+  const typingDiv = document.getElementById("typing-indicator");
+  const typingInput = document.getElementById("message-input");
+  typingInput.addEventListener("input", function () {
+    socketio.emit("typing", { room:room });
+  });
+
+  socketio.on("user_typing", function (data) {
+    typingDiv.textContent = data.name + " is typing...";
+    typingDiv.classList.remove("d-none");
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(function () {
+      typingDiv.classList.add("d-none");
+    }, 1500);
+  });
+
   socketio.on("receive_message", function (data) {
     const noMsgs = document.getElementById("no-msgs-msg");
     if (noMsgs) noMsgs.remove();
