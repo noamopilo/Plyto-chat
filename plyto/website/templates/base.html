@@ -40,6 +40,12 @@
           <a class="nav-item nav-link" id="login" href="/login">Login</a>
           <a class="nav-item nav-link" id="signUp" href="/sign-up">Signup</a>
           {% endif %}
+          <button
+            class="btn btn-outline-secondary btn-sm ms-2"
+            id="theme-toggle"
+          >
+            ⏾
+          </button>
         </div>
         {% if user.is_authenticated %}
         <h5 class="navbar-text ms-auto me-3 text-white">
@@ -94,6 +100,24 @@
       integrity="sha384-fBrXvbDtHoeKWJ/hcA6M+YGueiDW+h45I7V6F2kD1S8bOkrF9rZYPLVkCR6BLR/1"
       crossorigin="anonymous"
     ></script>
+    <script>
+      const themeToggle = document.getElementById("theme-toggle");
+
+      function aplyTheme(theme) {
+        document.documentElement.setAttribute("data-bs-theme", theme);
+        themeToggle.textContent = theme === "dark" ? "☀︎" : "⏾";
+      }
+
+      aplyTheme(localStorage.getItem("theme") || "light");
+      themeToggle.addEventListener("click", function () {
+        const next =
+          document.documentElement.getAttribute("data-bs-theme") === "dark"
+            ? "light"
+            : "dark";
+        localStorage.setItem("theme", next);
+        aplyTheme(next);
+      });
+    </script>
     {% block javascript %} {% endblock %}
   </body>
 </html>

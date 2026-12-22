@@ -106,7 +106,7 @@
           >
             <a
               href="/group/{{ group.id }}"
-              class="text-decoration-none {% if active_group and active_group.id == group.id %}text-white{% else %}text-body{% endif %}"
+              class="text-decoration-none flex-grow-1 {% if active_group and active_group.id == group.id %}text-white{% else %}text-body{% endif %}"
             >
               <strong>{{ group.name }}</strong>
               <br /><small class="text-muted">Group chat</small></a
@@ -144,7 +144,7 @@
           </h5>
           <div class="dropdown">
             <button
-              class="btn btn-sm btn-light dropdown-toggle"
+              class="btn btn-sm btn-outline-secondary dropdown-toggle"
               type="button"
               data-bs-toggle="dropdown"
             >
@@ -235,12 +235,12 @@
           {% endif %} {% set ns.prev = msg.date.date() %} {% endfor %}
         </div>
         <form
-          class="input-group border border-secondary rounded-0 rounded-bottom overflow-hidden"
+          class="input-group rounded-0 rounded-bottom overflow-hidden"
           id="chat-form"
         >
           <input
             type="text"
-            class="form-control border-secondary"
+            class="form-control"
             placeholder="Typ anything..."
             id="message-input"
             required
@@ -328,7 +328,7 @@
     div.className = "list-group-item";
     div.id = "group-item-" + data.group_id;
     div.innerHTML = `
-    <a href="/group/${data.group_id}" class="text-decoration-none text-body">
+    <a href="/group/${data.group_id}" class="text-decoration-none flex-grow-1 text-body">
       <strong></strong><br><small class="text-muted">Group chat</small></a>
     `;
     div.querySelector("strong").textContent = data.group_name;

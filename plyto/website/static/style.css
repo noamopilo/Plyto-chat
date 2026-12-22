@@ -27,3 +27,16 @@ html {
 html::-webkit-scrollbar {
   display: none;
 }
+
+[data-bs-theme="dark"] .bg-white {
+  background-color: var(--bs-secondary-bg) !important;
+  color: var(--bs-body-color) !important;
+}
+
+[data-bs-theme="dark"] .bg-light {
+  background-color: var(--bs-body-bg) !important;
+}
+
+[data-bs-theme="dark"] .text-muted {
+  color: var(--bs-secondary-color) !important;
+}
