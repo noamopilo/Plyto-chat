@@ -23,6 +23,10 @@ A chat website created with Flask and SocketIO. You can add friends, create grou
 
 ## How to use?
 
+Test credentials
+email: test@mail.com
+password: 1234567
+
 Create an account on the "Sign Up" page. (Don't use your real password!)
 
 You can login on the "Login" page if you already have an account.
