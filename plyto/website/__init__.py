@@ -11,7 +11,7 @@ load_dotenv()
 
 db = SQLAlchemy()
 DB_NAME = "database.db"
-socketio = SocketIO()
+socketio = SocketIO(async_mode="threading")
 
 def create_app():
     app = Flask(__name__)
