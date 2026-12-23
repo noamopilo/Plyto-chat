@@ -54,10 +54,10 @@ def logout():
 @auth.route("/sign-up", methods=["GET", "POST"])
 def sign_up():
     if request.method == "POST":
-        email = request.form.get("email")
-        first_name = request.form.get("firstName")
-        password1 = request.form.get("password1")
-        password2 = request.form.get("password2")
+        email = request.form.get("email") or""
+        first_name = request.form.get("firstName") or ""
+        password1 = request.form.get("password1") or ""
+        password2 = request.form.get("password2") or ""
         
         user = User.query.filter_by(email=email).first()
         if user:
@@ -105,9 +105,9 @@ def forgot_password():
 @auth.route("/reset-password/<email>", methods=["GET", "POST"])
 def reset_password(email):
     if request.method == "POST":
-        code = request.form.get("code")
-        password1 = request.form.get("password1")
-        password2 = request.form.get("password2")
+        code = request.form.get("code") or ""
+        password1 = request.form.get("password1") or ""
+        password2 = request.form.get("password2") or ""
         info = RESET_CODES.get(email)
         if not info:
             flash("No reset code found. Start again.", category="error")

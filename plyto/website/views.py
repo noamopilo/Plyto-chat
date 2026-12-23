@@ -302,15 +302,9 @@ def delete_key(key_id):
 @views.route("/start-ai-chat", methods=["POST"])
 @login_required
 def start_ai_chat():
-    choice = request.form.get("ai_choice")
+    choice = request.form.get("ai_choice") or ""
     
-    if choice == "hackclub_ai":
-     hackclub_key = ApiKey.query.filter_by(user_id=current_user.id, provider="hackclub").first()
-     if not hackclub_key:
-        flash("Add a Hack Club API key in Settings first!", category="error")
-        return redirect(url_for("views.ai_chat"))
-     ai_user = User.query.filter_by(unique_code="HACKCLUB-AI").first()
-    elif choice.startswith("key_"):
+    if choice.startswith("key_"):
         key = ApiKey.query.get_or_404(int(choice[4:]))
         if key.user_id != current_user.id:
             flash("This is not your API key!", category="error")

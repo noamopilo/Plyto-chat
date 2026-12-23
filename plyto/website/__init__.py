@@ -60,16 +60,6 @@ def create_database(app):
     if not path.exists(db_path):
         with app.app_context():
             db.create_all()
-            if not User.query.filter_by(unique_code="HACKCLUB-AI").first():
-                ai_user = User(
-                    email="ai@hackclub.com",
-                    first_name="Hack Club AI",
-                    password="no-login",
-                    unique_code="HACKCLUB-AI",
-                    is_ai=True
-                )
-                db.session.add(ai_user)
-                db.session.commit()
         print('Created Database!')
     else:
         with app.app_context():

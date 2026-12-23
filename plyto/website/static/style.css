@@ -74,7 +74,7 @@ html::-webkit-scrollbar {
   position: absolute;
   border: none;
   background: transparent;
-  font-size: 0.9em;
+  font-size: 1em;
   line-height: 1;
   opacity: 0.5;
 }
@@ -84,13 +84,13 @@ html::-webkit-scrollbar {
 }
 
 .msg-mine > .reply-btn {
-  right: -36px;
+  right: -35px;
   top: 50%;
   transform: translateY(-50%);
 }
 
 .msg-theirs > .reply-btn {
-  left: -36px;
+  left: -35px;
   top: 50%;
   transform: translateY(-50%);
 }
@@ -101,4 +101,8 @@ html::-webkit-scrollbar {
 #messages {
   padding-left: 44px;
   padding-right: 44px;
+}
+
+.msg-mine .border-start {
+  border-color: rgba(255, 255, 255, 0.6) !important;
 }

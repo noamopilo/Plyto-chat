@@ -309,7 +309,7 @@
                 data-reply-id="{{ msg.id }}"
                 title="Reply"
               >
-                ↩
+                ↪
               </button>
             </div>
           </div>
@@ -577,7 +577,8 @@
     const query = chatSearch.value.toLowerCase();
     const items = document.querySelectorAll("#chat-list > .list-group-item");
     items.forEach(function (item) {
-      const text = item.textContent.toLowerCase();
+      const nameEl = item.querySelector("strong");
+      const text = nameEl.textContent.toLowerCase();
       if (text.includes(query)) {
         item.classList.remove("d-none");
       } else {
@@ -611,6 +612,7 @@
 
   messagesDiv.addEventListener("click", function (e) {
     if (e.target.closest("[data-msg-id]")) return;
+    if (e.target.closest("[data-reply-id]")) return;
     const bubble = e.target.closest("[id^='msg-']");
     if (!bubble) return;
     const oldPicker = bubble.querySelector(".react-picker");
