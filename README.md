@@ -2,7 +2,7 @@
 
 # **Plyto Chat**
 
-A chat webiste created with Flask and SocketIO. You can add friends, create groups and start chatting.
+A chat website created with Flask and SocketIO. You can add friends, create groups and start chatting with friends or AI.
 
 ---
 
