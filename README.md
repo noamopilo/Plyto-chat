@@ -35,7 +35,7 @@ You can also chat with AI by clicking "+ new chat" and then "Chat with AI", to d
 
 You can change between light and dark mode with the "☀︎/⏾" button.
 
-To create a group click "+ new chat" and then "Create a group", give your group a name and add your friends to the group. 
+To create a group click "+ new chat" and then "Create a group", give your group a name and add your friends to the group.
 Group members can add their own friends by clicking "add members".
 You can only add your friends! To see the members of a group click "members".
 
@@ -45,17 +45,19 @@ You can only add your friends! To see the members of a group click "members".
 
 ## Screenshots
 
-![Login page](image.png)
+![Login page](plyto/image.png)
 
-![Home page](image-1.png)
+![Home page](plyto/image-1.png)
 
-![+ new chat menu](image-2.png)
+![+ new chat menu](plyto/image-2.png)
 
-![Settings page](image-3.png)
+![Settings page](plyto/image-3.png)
 
 ---
 
 ## File structure
+
+The main Plyto website is in the plyto/ folder. The other folders were little apps and tutorials I made and personalized to understand the concepts.
 
 This is the file structure of the website:
 
