@@ -11,6 +11,7 @@ A chat website created with Flask and SocketIO. You can add friends, create grou
 - [**Plyto Chat**](#plyto-chat)
   - [Table of content](#table-of-content)
   - [How to use?](#how-to-use)
+  - [Local setup](#local-setup)
   - [Screenshots](#screenshots)
   - [File structure](#file-structure)
   - [How it is made](#how-it-is-made)
@@ -44,6 +45,55 @@ Group members can add their own friends by clicking "add members".
 You can only add your friends! To see the members of a group click "members".
 
 [OPEN IT](https://plyto-chat.onrender.com)
+
+---
+
+## Local setup
+
+1. Clone the repository and go to the Flask folder:
+
+   ```bash
+    git clone https://github.com/noamopilo/Plyto-chat.git
+    cd Plyto-chat/plyto
+   ```
+
+2. Create and activate a virtual enviroment:
+
+   ```bash
+    python -m venv .venv
+    source .venv/bin/activate
+   ```
+
+   On windows activate with:
+
+   ```bash
+    .venv\Scripts\activate
+   ```
+
+3. Install the dependencies:
+
+   ```bash
+    pip install -r requirements.txt
+   ```
+
+4. Create .env and add a random secret key:
+
+   ```bash
+    python -c "import secrets, pathlib; pathlib.Path('.env').write_text('SECRET_KEY=' + secrets.token_hex(32) + '\n')"
+   ```
+
+   You can also add optional secret keys:
+   - DATABASE_URL = ... (a PostgreSQL/Neon connection string, without it it uses a local SQLite database)
+   - MAIL_EMAIL = ... (your Gmail adress, only needed for password reset emails)
+   - MAIL_PASSWORD = ... (your Gmail app password, only needed for password reset emails)
+
+5. Start the server:
+
+   ```bash
+    python main.py
+   ```
+
+6. Open http://127.0.0.1:5000 in your browser
 
 ---
 

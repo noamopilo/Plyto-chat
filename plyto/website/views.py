@@ -29,6 +29,31 @@ def get_room_name(user1_id, user2_id):
 def get_friend_ids(user_id):
     return [f.receiver_id if f.sender_id == user_id else f.sender_id for f in Friendship.query.filter(Friendship.status == "accepted", or_(Friendship.sender_id == user_id, Friendship.receiver_id == user_id)).all()]
 
+def can_access_room(user_id, room):
+    if room == f"user_{user_id}":
+        return True
+    
+    parts = room.split("_")
+    if len(parts) == 3 and parts[0] == "room" and parts[1].isdigigit() and parts[2].isdigit():
+        first_id = int(parts[1])
+        second_id = int(parts[2])
+        if first_id >= second_id or user_id not in (first_id, second_id):
+            return False
+        other_id = second_id if user_id == first_id else first_id
+        return other_id in get_friend_ids(user_id)
+    
+    if len(parts) == 3 and parts[:2] == ["room", "group"] and parts[2].isdigit():
+        membership = GroupMember.query.filter_by(group_id=int(parts[2]), user_id=user_id).first()
+        return membership is not None
+    
+    return False
+
+def get_authorized_room(data):
+    if not current_user.is_authenticated:
+        return None
+    room = data.get("room")
+    return room if can_access_room(current_user.id, room) else None
+
 def get_pending_requests(user_id):
     return Friendship.query.filter_by(receiver_id=user_id, status="pending").all()
 
@@ -175,13 +200,14 @@ def remove_friend(friend_id):
 
 @socketio.on("join")
 def handle_join(data):
-    room = data["room"]
-    join_room(room)
+    room = get_authorized_room(data)
+    if room:
+        join_room(room)
     
 @socketio.on("connect")
 def on_connect():
     if not current_user.is_authenticated:
-        return
+        return False
     uid = current_user.id
     was_online = uid in ONLINE_SESSIONS.values()
     ONLINE_SESSIONS[request.sid] = uid
@@ -200,11 +226,16 @@ def on_disconnect():
 
 @socketio.on("typing")
 def typing(data):
+    room = get_authorized_room(data)
+    if not room:
+        return
     emit("user_typing", {"name": current_user.first_name}, to=data["room"], include_self=False)
     
 @socketio.on("message")
 def message(data):
-    room = data["room"]
+    room = get_authorized_room(data)
+    if not room:
+        return
     text = data["message"]
     
     reply_to = data.get("reply_to")
@@ -264,6 +295,9 @@ def message(data):
 
 @socketio.on("delete_message")
 def delete_message(data):
+    room = get_authorized_room(data)
+    if not room:
+            return
     msg = Message.query.get(data["id"])
     if msg and msg.sender_id == current_user.id and msg.room == data["room"]:
         Reaction.query.filter_by(message_id=msg.id).delete()
@@ -425,6 +459,9 @@ def add_to_group(group_id):
 
 @socketio.on("react")
 def react(data):
+    room = get_authorized_room(data)
+    if not room:
+        return
     msg = Message.query.get(data["msg_id"])
     if not msg or msg.room != data["room"]:
         return
