@@ -34,7 +34,7 @@ def can_access_room(user_id, room):
         return True
     
     parts = room.split("_")
-    if len(parts) == 3 and parts[0] == "room" and parts[1].isdigigit() and parts[2].isdigit():
+    if len(parts) == 3 and parts[0] == "room" and parts[1].isdigit() and parts[2].isdigit():
         first_id = int(parts[1])
         second_id = int(parts[2])
         if first_id >= second_id or user_id not in (first_id, second_id):
